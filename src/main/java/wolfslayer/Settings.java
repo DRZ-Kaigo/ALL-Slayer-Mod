@@ -5,9 +5,9 @@ import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.util.Collections;
 import java.util.EnumMap;
-import java.util.LinkedHashSet;
-import java.util.List;
+import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Properties;
@@ -38,7 +38,7 @@ final class Settings {
     }
 
     private record Preferences(Map<Feature, Boolean> features, int color, int lineThickness,
-                               List<String> whitelistedPlayers) {}
+                               Map<String, Boolean> whitelistedPlayers) {}
 
     static final int MIN_LINE_THICKNESS = 1;
     static final int MAX_LINE_THICKNESS = 10;
@@ -68,30 +68,23 @@ final class Settings {
         return preferences.lineThickness();
     }
 
-    static List<String> whitelistedPlayers() {
+    static Map<String, Boolean> whitelistedPlayers() {
         return preferences.whitelistedPlayers();
     }
 
     static boolean isWhitelisted(String name) {
-        return name != null && whitelistedPlayers().contains(name.toLowerCase(Locale.ROOT));
+        return name != null && Boolean.TRUE.equals(whitelistedPlayers().get(name.toLowerCase(Locale.ROOT)));
     }
 
-    static List<String> parseWhitelist(String text) {
-        var players = new LinkedHashSet<String>();
-        for (String name : text.strip().split("[,\\s]+")) {
-            if (name.isEmpty()) continue;
-            if (!PLAYER_NAME.matcher(name).matches()) {
-                throw new IllegalArgumentException("Invalid Minecraft username");
-            }
-            players.add(name.toLowerCase(Locale.ROOT));
-        }
-        return List.copyOf(players);
+    static String normalizePlayerName(String name) {
+        String stripped = name.strip();
+        return PLAYER_NAME.matcher(stripped).matches() ? stripped.toLowerCase(Locale.ROOT) : "";
     }
 
-    static synchronized void setWhitelist(String text) throws IOException {
-        var players = parseWhitelist(text);
+    static synchronized void setWhitelist(Map<String, Boolean> players) throws IOException {
         if (!players.equals(whitelistedPlayers())) {
-            save(new Preferences(preferences.features(), preferences.color(), preferences.lineThickness(), players));
+            save(new Preferences(preferences.features(), preferences.color(), preferences.lineThickness(),
+                Collections.unmodifiableMap(new LinkedHashMap<>(players))));
             Tracker.whitelistChanged();
         }
     }
@@ -128,7 +121,8 @@ final class Settings {
         next.features().forEach((key, value) -> data.setProperty(key.key, value.toString()));
         data.setProperty(COLOR_KEY, hexColor(next.color()));
         data.setProperty(THICKNESS_KEY, Integer.toString(next.lineThickness()));
-        data.setProperty(WHITELIST_KEY, String.join(",", next.whitelistedPlayers()));
+        data.setProperty(WHITELIST_KEY, String.join(",", next.whitelistedPlayers().entrySet().stream()
+            .map(entry -> entry.getValue() ? entry.getKey() : "-" + entry.getKey()).toList()));
         Files.createDirectories(FILE.getParent());
         Path temporary = Files.createTempFile(FILE.getParent(), "wolf-slayer-possession-", ".tmp");
         try {
@@ -168,13 +162,13 @@ final class Settings {
         } catch (NumberFormatException ignored) {
             // Missing or malformed values use the original two-unit line.
         }
-        List<String> players;
-        try {
-            players = parseWhitelist(data.getProperty(WHITELIST_KEY, ""));
-        } catch (IllegalArgumentException error) {
-            LoggerFactory.getLogger("WolfSlayerPossession").warn("Invalid player whitelist", error);
-            players = List.of();
+        var players = new LinkedHashMap<String, Boolean>();
+        for (String entry : data.getProperty(WHITELIST_KEY, "").strip().split("[,\\s]+")) {
+            boolean enabled = !entry.startsWith("-");
+            String name = normalizePlayerName(enabled ? entry : entry.substring(1));
+            if (!name.isEmpty()) players.put(name, enabled);
         }
-        return new Preferences(result, color == 0 ? DEFAULT_COLOR : color, thickness, players);
+        return new Preferences(result, color == 0 ? DEFAULT_COLOR : color, thickness,
+            Collections.unmodifiableMap(players));
     }
 }

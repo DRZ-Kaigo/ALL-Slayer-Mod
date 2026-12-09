@@ -10,13 +10,13 @@ Mod client expérimental pour le Wolf Slayer T5 de Hypixel SkyBlock. Il identifi
 
 ## Liste blanche
 
-Dans les réglages du mod, ouvre **Liste blanche** et ajoute les pseudos Minecraft séparés par des virgules. Ton boss reste prioritaire. Sinon, le mod suit un boss de la liste à la fois et choisit le plus proche lorsqu'il doit acquérir une nouvelle cible.
+Dans Mod Menu, ouvre **Configurer > Liste blanche**. Ajoute chaque pseudo, coche les joueurs voulus et utilise la croix rouge pour retirer un joueur. Enregistre pour appliquer tes changements. Ton Packmaster Soul est prioritaire. Pour suivre celui d'un joueur de la liste, frappe son boss.
 
 ## Compiler les sources
 
 Installe un **JDK 25** et **Python 3.9 ou ultérieur**. Place les outils Java dans le `PATH` ou définis `JAVA_HOME` sur le dossier du JDK.
 
-Depuis ce dossier, lance `python build.py` (ou `py -3 build.py` sur Windows). Le premier lancement vérifie et télécharge les dépendances de compilation dans `build/dependencies`. Le résultat se trouve dans `build/wolf-slayer-possession-0.2.6.jar`.
+Depuis ce dossier, lance `python build.py` (ou `py -3 build.py` sur Windows). Le premier lancement vérifie et télécharge les dépendances de compilation dans `build/dependencies`. Le résultat se trouve dans `build/wolf-slayer-possession-0.2.7.jar`.
 
 - `src/main/java` contient le code du mod.
 - `src/main/resources` contient les métadonnées Fabric, la configuration des mixins et la texture unie utilisée pour la coloration.

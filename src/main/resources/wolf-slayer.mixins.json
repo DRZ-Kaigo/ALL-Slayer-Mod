@@ -2,6 +2,7 @@
   "required": true,
   "package": "wolfslayer.mixin",
   "client": [
+    "AttackMixin",
     "MinecraftMixin",
     "HudMixin",
     "ChatMixin",

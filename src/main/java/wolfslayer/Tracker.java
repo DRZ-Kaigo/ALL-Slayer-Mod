@@ -63,12 +63,25 @@ public final class Tracker {
     private static volatile String hudText = "";
     private static volatile Wolf highlightedWolf;
     private static volatile BossMarker bossMarker;
+    private static Wolf attackedWolf;
+    private static UUID attackedBoss;
 
     private Tracker() {}
 
     static void whitelistChanged() {
+        attackedWolf = null;
+        attackedBoss = null;
         stopFight();
         retryAfter = tick;
+    }
+
+    public static void onWolfAttack(Wolf wolf) {
+        Minecraft client = Minecraft.getInstance();
+        if (world != client.level) changeWorld(client);
+        if (hypixel && Settings.enabled(Feature.TRACKING)) {
+            attackedWolf = wolf;
+            retryAfter = tick;
+        }
     }
 
     public static String hudText() {
@@ -97,10 +110,7 @@ public final class Tracker {
 
     static void settingsChanged(Feature feature) {
         switch (feature) {
-            case TRACKING -> {
-                stopFight();
-                retryAfter = tick;
-            }
+            case TRACKING -> whitelistChanged();
             case NAME, GHOST, TELEPORT, VOLLEY -> {
                 evidence = null;
                 highlightedWolf = null;
@@ -135,6 +145,8 @@ public final class Tracker {
         hypixel = host.equals("hypixel.net") || host.endsWith(".hypixel.net");
         stopFight();
         rivals.clear();
+        attackedWolf = null;
+        attackedBoss = null;
         retryAfter = 0;
         loadingHintUntil = hypixel && world != null ? 90 : 0;
     }
@@ -170,6 +182,8 @@ public final class Tracker {
         if (world != client.level) changeWorld(client);
         if (world == null || client.player == null || !Settings.enabled(Feature.TRACKING)) return;
         if (!client.player.isAlive()) {
+            attackedWolf = null;
+            attackedBoss = null;
             if (fightStarted >= 0) stopFight();
             return;
         }
@@ -180,6 +194,7 @@ public final class Tracker {
             hudText = "";
         }
         if (fightStarted >= 0 && tick - fightStarted > 20 * 300) {
+            attackedBoss = null;
             stopFight();
             return;
         }
@@ -206,6 +221,7 @@ public final class Tracker {
         }
         if (scene.bossVisible() || !scene.pups().isEmpty()) lastEntityTick = tick;
         if (!announced && tick - lastEntityTick > 20 * 12) {
+            attackedBoss = null;
             stopFight();
             return;
         }
@@ -275,7 +291,7 @@ public final class Tracker {
             if (owner != null && !slayer) ownerTags.add(new BossOwnership.Tag(owner, label.position()));
         }
 
-        Label ownedBoss = selectOwnedBoss(bossLabels, ownerTags, player.position());
+        Label ownedBoss = selectOwnedBoss(bossLabels, ownerTags);
         boolean bossVisible = ownedBoss != null;
         if (!bossVisible && lastOwnedBoss != null && tick - lastOwnedBossTick <= 60
                 && !rivals.containsKey(lastOwnedBoss.id())) {
@@ -312,13 +328,15 @@ public final class Tracker {
             || text.contains("Inferno Demonlord") || text.contains("Riftstalker Bloodfiend");
     }
 
-    private static Label selectOwnedBoss(List<Label> labels, List<BossOwnership.Tag> ownerTags, Vec3 player) {
+    private static Label selectOwnedBoss(List<Label> labels, List<BossOwnership.Tag> ownerTags) {
         List<BossOwnership.Boss> models = labels.stream().map(label ->
             new BossOwnership.Boss(label.id(), label.position(), BossOwnership.playerName(label.text()))).toList();
         List<Label> confirmed = new ArrayList<>();
-        Label nearbyAllowedBoss = null;
-        Label retainedAllowedBoss = null;
-        double closest = Double.POSITIVE_INFINITY;
+        Label hitBoss = null;
+        Label previouslyHitBoss = null;
+        UUID previousAttack = attackedBoss;
+        Wolf hit = attackedWolf;
+        attackedWolf = null;
         Label retained = null;
         for (int i = 0; i < labels.size(); i++) {
             Label label = labels.get(i);
@@ -333,18 +351,17 @@ public final class Tracker {
             } else {
                 rivals.put(label.id(), new NearbyBoss(label.position(), tick));
                 if (packmaster && Settings.isWhitelisted(owner)) {
-                    if (lastOwnedBoss != null && lastOwnedBoss.id().equals(label.id())) {
-                        retainedAllowedBoss = label;
-                    }
-                    double distance = player.distanceToSqr(label.position());
-                    if (distance < closest) {
-                        closest = distance;
-                        nearbyAllowedBoss = label;
+                    if (label.id().equals(attackedBoss)) previouslyHitBoss = label;
+                    if (hit != null && (label.wolf() == hit || BossOwnership.matchesBossBody(
+                            hit.position(), label.position(), labels.stream()
+                                .filter(other -> other != label).map(Label::position).toList()))) {
+                        hitBoss = label;
                     }
                 }
             }
         }
         rivals.values().removeIf(rival -> tick - rival.seenTick() > 60);
+        if (hitBoss != null) attackedBoss = hitBoss.id();
         if (confirmed.size() == 1) return confirmed.getFirst();
         if (lastOwnedBoss != null) {
             for (Label label : confirmed) {
@@ -352,8 +369,11 @@ public final class Tracker {
             }
         }
         if (!confirmed.isEmpty()) return null;
-        Label selected = retainedAllowedBoss != null ? retainedAllowedBoss : retained;
-        if (selected == null) selected = nearbyAllowedBoss;
+        Label selected = retained;
+        if (selected == null || selected.id().equals(previousAttack)) {
+            if (hitBoss != null) selected = hitBoss;
+            else if (previouslyHitBoss != null) selected = previouslyHitBoss;
+        }
         if (selected != null) rivals.remove(selected.id());
         return selected;
     }
