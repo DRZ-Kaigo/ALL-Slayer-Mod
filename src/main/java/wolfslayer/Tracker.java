@@ -170,7 +170,7 @@ public final class Tracker {
         fightStarted = tick;
         lastEntityTick = tick;
         announced = fromChat;
-        hudText = "Wolf T5 : combat détecté";
+        hudText = I18n.t("wolf.detected");
         LOGGER.info("Wolf T5 detected via {}", fromChat ? "slayer chat" : "matching owner tag");
     }
 
@@ -203,7 +203,7 @@ public final class Tracker {
         }
         tick++;
         if (fightStarted < 0 && tick <= loadingHintUntil) {
-            hudText = "Wolf T5 : mod prêt";
+            hudText = I18n.t("wolf.ready");
         } else if (fightStarted < 0) {
             hudText = "";
         }
@@ -242,7 +242,7 @@ public final class Tracker {
         bossMarker = scene.bossVisible() ? new BossMarker(scene.bossBody(), scene.boss().position()) : null;
         if ((tick - fightStarted) % 80 < interval) logScene(scene);
         if (scene.boss() == null) {
-            hudText = "Wolf T5 : recherche du boss de " + account;
+            hudText = I18n.t("wolf.search") + account;
             positions.clear();
             evidence = null;
             return;
@@ -252,7 +252,7 @@ public final class Tracker {
         double bossHp = readHp(scene.boss().text());
         if (scene.bossBody() != null || bossHp <= 20) {
             highlightedWolf = scene.bossBody();
-            hudText = "Wolf T5 : vise le Packmaster Soul";
+            hudText = I18n.t("wolf.aim");
             positions.clear();
             arrows.clear();
             lastShot = -100;
@@ -267,14 +267,14 @@ public final class Tracker {
 
         if (scene.pups().isEmpty()) {
             evidence = null;
-            hudText = "Wolf T5 : ton boss est identifié, loups encore incertains";
+            hudText = I18n.t("wolf.uncertain");
         } else if (evidence != null && tick - evidence.tick() <= 30
                 && scene.pups().containsKey(evidence.breed())
                 && scene.pups().get(evidence.breed()).label().id().equals(evidence.pupId())) {
             highlightedWolf = scene.pups().get(evidence.breed()).wolf();
-            hudText = "Possédé probable : " + evidence.breed() + " (" + evidence.reason() + ")";
+            hudText = I18n.t("wolf.possessed") + evidence.breed() + " (" + evidence.reason() + ")";
         } else {
-            hudText = "Wolf T5 : ton boss · " + scene.pups().size() + " type(s) de loup repéré(s)";
+            hudText = I18n.t("wolf.own") + scene.pups().size() + I18n.t("wolf.types");
         }
     }
 
@@ -421,14 +421,14 @@ public final class Tracker {
             Vec3 prior = positions.get(pup.label().id());
             if (Settings.enabled(Feature.NAME)
                     && pup.label().text().toLowerCase(Locale.ROOT).contains("possessed")) {
-                candidates.add(new Evidence(breed, pup.label().id(), "nom du loup", tick));
+                candidates.add(new Evidence(breed, pup.label().id(), I18n.t("wolf.name_clue"), tick));
             } else if (Settings.enabled(Feature.GHOST) && scene.bossVisible() && bossHp > 40 && horizontalDistanceSquared(position, scene.boss().position()) < 2.25
                     && scene.boss().position().y - position.y > 0.6
                     && scene.boss().position().y - position.y < 3.8) {
-                candidates.add(new Evidence(breed, pup.label().id(), "fantôme proche", tick));
+                candidates.add(new Evidence(breed, pup.label().id(), I18n.t("wolf.ghost_clue"), tick));
             } else if (Settings.enabled(Feature.TELEPORT) && breed.equals("Explosive") && prior != null
                     && horizontalDistanceSquared(position, prior) > 7.29) {
-                candidates.add(new Evidence(breed, pup.label().id(), "téléportation", tick));
+                candidates.add(new Evidence(breed, pup.label().id(), I18n.t("wolf.teleport_clue"), tick));
             }
         }
 
@@ -447,7 +447,7 @@ public final class Tracker {
                 || (owner == null && rivals.isEmpty() && horizontalDistanceSquared(arrow.position(), ranger.position()) < 4
                     && arrow.getDeltaMovement().dot(player.position().subtract(arrow.position())) > 0);
             if (rangerShot) {
-                if (tick - lastShot <= 10) candidates.add(new Evidence("Ranger", rangerId, "rafale", tick));
+                if (tick - lastShot <= 10) candidates.add(new Evidence("Ranger", rangerId, I18n.t("wolf.volley_clue"), tick));
                 lastShot = tick;
             }
         }

@@ -22,7 +22,7 @@ final class DropListScreen extends Screen {
     private String error = "";
 
     DropListScreen(Screen parent, Slayer family, Map<String, Boolean> drops, Map<String, Set<Slayer>> categories) {
-        super(Component.literal("Drops à signaler"));
+        super(Component.literal(I18n.t("loot.list")));
         this.parent = parent;
         this.family = family;
         this.drops = drops;
@@ -43,7 +43,7 @@ final class DropListScreen extends Screen {
         int tabWidth = (w - 12) / 4;
         for (int i = 0; i < tabs.size(); i++) {
             Slayer tab = tabs.get(i);
-            Component title = Component.literal(tab == null ? "Non classés" : tab.title)
+            Component title = Component.literal(tab == null ? I18n.t("loot.uncategorized") : tab.title())
                 .withColor(tab == family ? 0x83DFCD : 0xFFFFFF);
             addRenderableWidget(Button.builder(title, ignored -> {
                 family = tab;
@@ -53,12 +53,12 @@ final class DropListScreen extends Screen {
             }).bounds(left + i % 4 * (tabWidth + 4), 27 + i / 4 * 21, tabWidth, 19).build());
         }
         EditBox name = addRenderableWidget(new EditBox(font, left, 73, w - 67, 20,
-            Component.literal("Nom du drop en anglais")));
+            Component.literal(I18n.t("loot.item_name"))));
         name.setMaxLength(80);
         name.setValue(draft);
         name.setResponder(value -> { draft = value; error = ""; });
         name.active = family != null;
-        Button add = addRenderableWidget(Button.builder(Component.literal("Ajouter"), ignored -> addDrop(perPage))
+        Button add = addRenderableWidget(Button.builder(Component.literal(I18n.t("action.add")), ignored -> addDrop(perPage))
             .bounds(left + w - 62, 73, 62, 20).build());
         add.active = family != null;
         int first = page * perPage;
@@ -77,7 +77,7 @@ final class DropListScreen extends Screen {
         Button next = addRenderableWidget(Button.builder(Component.literal("›"), ignored -> changePage(1))
             .bounds(width / 2 + 53, height - 60, 25, 18).build());
         next.active = page + 1 < pages;
-        addRenderableWidget(Button.builder(Component.translatable("gui.done"), ignored -> onClose())
+        addRenderableWidget(Button.builder(Component.literal(I18n.t("action.done")), ignored -> onClose())
             .bounds(width / 2 - 60, height - 30, 120, 20).build());
     }
 
@@ -90,13 +90,13 @@ final class DropListScreen extends Screen {
     private void addDrop(int perPage) {
         String item = draft.strip();
         if (item.isEmpty()) {
-            error = "Entre le nom du drop tel qu’il apparaît dans le chat.";
+            error = I18n.t("loot.enter_item");
             return;
         }
         String existing = drops.keySet().stream().filter(name -> DropAlerts.alertKey(name).equals(DropAlerts.alertKey(item)))
             .findFirst().orElse(null);
         if (existing != null && categories.containsKey(existing)) {
-            error = "Ce drop est déjà dans la liste.";
+            error = I18n.t("loot.duplicate");
             return;
         }
         String key = existing == null ? item : existing;

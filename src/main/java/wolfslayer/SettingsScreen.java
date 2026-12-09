@@ -31,9 +31,9 @@ final class SettingsScreen extends Screen {
     private static final int FIRST_ROW = 74;
     private static final Pattern MARKS = Pattern.compile("\\p{M}+");
     private enum Section {
-        TRACKING("Suivi du boss", Feature.TRACKING, Feature.DIRECTION),
-        DISPLAY("Affichage", Feature.HUD, Feature.HEALTH, Feature.MECHANICS),
-        POSSESSION("Possession du loup", Feature.HIGHLIGHT, Feature.NAME, Feature.GHOST, Feature.TELEPORT, Feature.VOLLEY);
+        TRACKING("section.tracking", Feature.TRACKING, Feature.DIRECTION),
+        DISPLAY("section.display", Feature.HUD, Feature.HEALTH, Feature.MECHANICS),
+        POSSESSION("section.possession", Feature.HIGHLIGHT, Feature.NAME, Feature.GHOST, Feature.TELEPORT, Feature.VOLLEY);
 
         final String title;
         final Feature[] features;
@@ -42,12 +42,14 @@ final class SettingsScreen extends Screen {
             this.title = title;
             this.features = features;
         }
+
+        String title() { return I18n.t(title); }
     }
 
     private enum Extra {
-        COLOR("Couleur de la cible", "Couleur du trait et du surlignage du boss."),
-        HEALTH_COLOR("Couleur des PV", "Couleur du compteur de points de vie (HP)."),
-        THICKNESS("Épaisseur du trait", "Largeur du trait entre le réticule et le boss.");
+        COLOR("target.color", "target.color_help"),
+        HEALTH_COLOR("health.color", "health.color_help"),
+        THICKNESS("line.thickness", "line.thickness_help");
 
         final String title;
         final String help;
@@ -56,6 +58,9 @@ final class SettingsScreen extends Screen {
             this.title = title;
             this.help = help;
         }
+
+        String title() { return I18n.t(title); }
+        String help() { return I18n.t(help); }
     }
 
     private record Row(String title, String help, Feature feature, Extra extra, Section heading) {}
@@ -100,6 +105,8 @@ final class SettingsScreen extends Screen {
         top = Math.max(6, (height - 350) / 2);
         bottom = height - top;
         sidebar = panelWidth >= 365 && bottom - top >= 236;
+        addRenderableWidget(Button.builder(Component.literal(I18n.t("language.title")), ignored ->
+            minecraft.gui.setScreen(new LanguageScreen(this))).bounds(right - 97, top + 8, 88, 20).build());
         if (sidebar) categoriesOpen = false;
         contentLeft = left + (sidebar ? 122 : 9);
         capacity = Math.max(1, (bottom - top - FIRST_ROW - 58) / ROW_HEIGHT);
@@ -113,7 +120,7 @@ final class SettingsScreen extends Screen {
         if ((sidebar && treeOpen) || categoriesOpen) addCategories();
         if (!sidebar) {
             int triggerWidth = Math.min(104, (right - left) / 3);
-            addRenderableWidget(Button.builder(Component.literal(family.title + (categoriesOpen ? " ▴" : " ▾")),
+            addRenderableWidget(Button.builder(Component.literal(family.title() + (categoriesOpen ? " ▴" : " ▾")),
                 ignored -> {
                     categoriesOpen = !categoriesOpen;
                     rebuildWidgets();
@@ -123,8 +130,8 @@ final class SettingsScreen extends Screen {
 
         int searchX = sidebar ? Math.max(contentLeft + 82, right - 188) : left + 122;
         EditBox search = addRenderableWidget(new EditBox(font, searchX, top + 41, right - searchX - 12, 20,
-            Component.literal("Rechercher dans " + family.title)));
-        search.setHint(Component.literal("Rechercher un réglage…"));
+            Component.literal(I18n.t("nav.search_in") + family.title())));
+        search.setHint(Component.literal(I18n.t("nav.search")));
         search.setMaxLength(75);
         search.setValue(query);
         search.setResponder(value -> {
@@ -140,14 +147,14 @@ final class SettingsScreen extends Screen {
 
         int buttonWidth = (panelWidth - 28) / 4;
         int y = bottom - 28;
-        addRenderableWidget(Button.builder(Component.literal("Joueurs"), ignored ->
+        addRenderableWidget(Button.builder(Component.literal(I18n.t("nav.players")), ignored ->
             minecraft.gui.setScreen(new WhitelistScreen(this))).bounds(left + 8, y, buttonWidth, 20).build());
-        addRenderableWidget(Button.builder(Component.literal("Butin"), ignored ->
+        addRenderableWidget(Button.builder(Component.literal(I18n.t("nav.loot")), ignored ->
             minecraft.gui.setScreen(new DropSettingsScreen(this, family)))
             .bounds(left + 12 + buttonWidth, y, buttonWidth, 20).build());
-        addRenderableWidget(Button.builder(Component.literal("Éditer le HUD"), ignored -> editHud())
+        addRenderableWidget(Button.builder(Component.literal(I18n.t("nav.hud")), ignored -> editHud())
             .bounds(left + 16 + 2 * buttonWidth, y, buttonWidth, 20).build());
-        addRenderableWidget(Button.builder(Component.translatable("gui.done"), ignored -> onClose())
+        addRenderableWidget(Button.builder(Component.literal(I18n.t("action.done")), ignored -> onClose())
             .bounds(left + 20 + 3 * buttonWidth, y, buttonWidth, 20).build());
         rebuildRows();
     }
@@ -160,7 +167,7 @@ final class SettingsScreen extends Screen {
         int y = top + (sidebar ? 77 : FIRST_ROW);
         for (int i = 0; i < categories.length; i++) {
             Slayer category = categories[i];
-            Component title = Component.literal(category == family ? "• " + category.title : category.title)
+            Component title = Component.literal(category == family ? "• " + category.title() : category.title())
                 .withColor(category == family ? ACCENT : 0xFFFFFFFF);
             addRenderableWidget(Button.builder(title, ignored -> selectCategory(category))
                 .bounds(x + (i % columns) * (optionWidth + 6), y + i / columns * 21, optionWidth, 19)
@@ -199,19 +206,19 @@ final class SettingsScreen extends Screen {
         for (Section section : Section.values()) {
             if (section == Section.POSSESSION && family != Slayer.WOLF) continue;
             if (filter.isEmpty()) {
-                rows.add(new Row(section.title, "", null, null, section));
+                rows.add(new Row(section.title(), "", null, null, section));
                 if (collapsed.contains(section)) continue;
             }
             for (Feature feature : section.features) {
-                String title = feature == Feature.HIGHLIGHT ? "Coloration du Wolf T5" : feature.title;
-                if (searchKey(title + " " + feature.help).contains(filter)) {
-                    rows.add(new Row(title, feature.help, feature, null, null));
+                String title = feature == Feature.HIGHLIGHT ? I18n.t("feature.highlight") : feature.title();
+                if (searchKey(title + " " + feature.help()).contains(filter)) {
+                    rows.add(new Row(title, feature.help(), feature, null, null));
                 }
             }
             if (section == Section.DISPLAY) {
                 for (Extra extra : Extra.values()) {
-                    if (searchKey(extra.title + " " + extra.help).contains(filter)) {
-                        rows.add(new Row(extra.title, extra.help, null, extra, null));
+                    if (searchKey(extra.title() + " " + extra.help()).contains(filter)) {
+                        rows.add(new Row(extra.title(), extra.help(), null, extra, null));
                     }
                 }
             }
@@ -228,7 +235,7 @@ final class SettingsScreen extends Screen {
             if (row.heading() != null) {
                 Section section = row.heading();
                 String marker = collapsed.contains(section) ? "▸  " : "▾  ";
-                addRowControl(Button.builder(Component.literal(marker + section.title).withColor(ACCENT), ignored -> {
+                addRowControl(Button.builder(Component.literal(marker + section.title()).withColor(ACCENT), ignored -> {
                     if (!collapsed.remove(section)) collapsed.add(section);
                     rebuildRows();
                 }).bounds(contentLeft + 5, y, right - contentLeft - 20, 20).build());
@@ -309,7 +316,7 @@ final class SettingsScreen extends Screen {
             if (feature == Feature.TRACKING) SlayerTracker.settingsChanged(family);
             error = "";
         } catch (IOException | SecurityException ex) {
-            error = "Impossible d’enregistrer la configuration.";
+            error = I18n.t("settings.error");
             LoggerFactory.getLogger("All-Slayer-Mod").warn("Could not save settings", ex);
         }
         refresh();
@@ -319,7 +326,7 @@ final class SettingsScreen extends Screen {
         boolean tracking = Settings.enabled(family, Feature.TRACKING);
         toggles.forEach((feature, button) -> {
             boolean enabled = Settings.enabled(family, feature);
-            button.setMessage(Component.literal(enabled ? "Activé" : "Désactivé").withColor(enabled ? ACCENT : SECONDARY));
+            button.setMessage(Component.literal(enabled ? I18n.t("toggle.on") : I18n.t("toggle.off")).withColor(enabled ? ACCENT : SECONDARY));
             button.active = tracking || feature == Feature.TRACKING;
         });
         colorButtons.forEach((extra, button) -> {
@@ -333,16 +340,16 @@ final class SettingsScreen extends Screen {
     private void editHud() {
         var drop = DropAlerts.preference();
         var previews = List.of(
-            new Overlay("PV du boss", new Point(HealthOverlay.x(), HealthOverlay.y()),
+            new Overlay(I18n.t("hud.health"), new Point(HealthOverlay.x(), HealthOverlay.y()),
                 (graphics, client, x, y, w, h) ->
                     HealthOverlay.drawHealth(graphics, client, family, "12.5M", x, y, w, h)),
-            new Overlay("Suivi du boss", new Point(HealthOverlay.statusX(), HealthOverlay.statusY()),
+            new Overlay(I18n.t("section.tracking"), new Point(HealthOverlay.statusX(), HealthOverlay.statusY()),
                 (graphics, client, x, y, w, h) -> HealthOverlay.drawStatus(graphics, client,
-                    family.title + " · Boss repéré",
+                    family.title() + I18n.t("hud.status_preview"),
                     family == Slayer.WOLF ? 0xFFFFFFFF : Settings.highlightColor(family), x, y, w, h)),
-            new Overlay("Alerte de butin", new Point(drop.x(), drop.y()), DropAlerts::preview)
+            new Overlay(I18n.t("hud.loot"), new Point(drop.x(), drop.y()), DropAlerts::preview)
         );
-        minecraft.gui.setScreen(new OverlayPositionScreen(this, "Éditer le HUD", previews, positions -> {
+        minecraft.gui.setScreen(new OverlayPositionScreen(this, I18n.t("nav.hud"), previews, positions -> {
             Point health = positions.get(0);
             Point status = positions.get(1);
             Point loot = positions.get(2);
@@ -359,9 +366,9 @@ final class SettingsScreen extends Screen {
         graphics.text(font, getTitle(), left + 10, top + 14, 0xFFFFFFFF, true);
         if (sidebar) {
             graphics.fill(left + 2, top + 37, contentLeft - 7, bottom - 33, NAV);
-            graphics.text(font, "Catégories", left + 10, top + 40, SECONDARY, true);
+            graphics.text(font, I18n.t("nav.categories"), left + 10, top + 40, SECONDARY, true);
             if (treeOpen) graphics.fill(left + 12, top + 77, left + 13, top + 202, 0xFF3B625F);
-            graphics.text(font, family.title, contentLeft + 7, top + 47, ACCENT, true);
+            graphics.text(font, family.title(), contentLeft + 7, top + 47, ACCENT, true);
         }
         if (!categoriesOpen) {
             graphics.fill(contentLeft - 2, top + FIRST_ROW - 3, right - 2, bottom - 57, 0xFF11191F);
@@ -376,7 +383,7 @@ final class SettingsScreen extends Screen {
                 graphics.text(font, font.plainSubstrByWidth(row.help(), labelWidth),
                     contentLeft + 7, y + 17, SECONDARY, false);
             }
-            if (visible.isEmpty()) graphics.text(font, "Aucun réglage trouvé.", contentLeft + 7, top + FIRST_ROW + 10,
+            if (visible.isEmpty()) graphics.text(font, I18n.t("nav.empty"), contentLeft + 7, top + FIRST_ROW + 10,
                 SECONDARY, false);
             if (totalRows > capacity) {
                 String range = (offset + 1) + "–" + (offset + visible.size()) + " / " + totalRows;
@@ -409,7 +416,7 @@ final class SettingsScreen extends Screen {
             error = "";
             return true;
         } catch (IOException | SecurityException ex) {
-            error = "Impossible d’enregistrer l’épaisseur.";
+            error = I18n.t("settings.thickness_error");
             LoggerFactory.getLogger("All-Slayer-Mod").warn("Could not save line thickness", ex);
             return false;
         }

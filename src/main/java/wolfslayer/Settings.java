@@ -18,16 +18,16 @@ import org.slf4j.LoggerFactory;
 
 final class Settings {
     enum Feature {
-        TRACKING("tracking", "Détection du boss", "Active ou coupe le suivi de cette famille de Slayer."),
-        HUD("hud", "Texte en haut de l’écran", "Affiche les informations du boss suivi."),
-        HIGHLIGHT("highlight", "Coloration du loup", "Colore le Packmaster Soul ou, pendant la possession, le loup possédé probable."),
-        DIRECTION("direction", "Ligne vers le boss", "Relie le réticule à la cible avec la couleur choisie."),
-        NAME("name", "Indice du nom", "Utilise la mention Possessed lorsqu’elle apparaît sur le loup."),
-        GHOST("ghost", "Trajectoire du fantôme", "Utilise la proximité du fantôme pour estimer quel loup est possédé."),
-        TELEPORT("teleport", "Téléportation d’Explosive", "Utilise les déplacements brusques du loup Explosive."),
-        VOLLEY("volley", "Rafale du Ranger", "Utilise les tirs rapides attribuables au loup Ranger."),
-        HEALTH("health", "Compteur de PV", "Affiche les points de vie (HP) du boss depuis son nom flottant."),
-        MECHANICS("mechanics", "Indices de mécanique", "Affiche les indices propres au boss suivi.");
+        TRACKING("tracking", "feature.tracking", "feature.tracking_help"),
+        HUD("hud", "feature.hud", "feature.hud_help"),
+        HIGHLIGHT("highlight", "feature.highlight_alt", "feature.highlight_help"),
+        DIRECTION("direction", "feature.direction", "feature.direction_help"),
+        NAME("name", "feature.name", "feature.name_help"),
+        GHOST("ghost", "feature.ghost", "feature.ghost_help"),
+        TELEPORT("teleport", "feature.teleport", "feature.teleport_help"),
+        VOLLEY("volley", "feature.volley", "feature.volley_help"),
+        HEALTH("health", "feature.health", "feature.health_help"),
+        MECHANICS("mechanics", "feature.mechanics", "feature.mechanics_help");
 
         final String key;
         final String title;
@@ -38,6 +38,9 @@ final class Settings {
             this.title = title;
             this.help = help;
         }
+
+        String title() { return I18n.t(title); }
+        String help() { return I18n.t(help); }
     }
 
     private record Preferences(Map<Feature, Boolean> features, int color, int lineThickness,

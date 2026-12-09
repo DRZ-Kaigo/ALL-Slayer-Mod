@@ -4,8 +4,8 @@ import java.util.Locale;
 
 enum Slayer {
     ZOMBIE("Zombie", "Revenant Horror", "Atoned Horror"),
-    SPIDER("Araignée", "Tarantula Broodfather", "Conjoined Brood", "Primordial Broodfather"),
-    WOLF("Loup", "Sven Packmaster", "Packmaster Soul"),
+    SPIDER("slayer.spider", "Tarantula Broodfather", "Conjoined Brood", "Primordial Broodfather"),
+    WOLF("slayer.wolf", "Sven Packmaster", "Packmaster Soul"),
     ENDERMAN("Enderman", "Voidgloom Seraph"),
     BLAZE("Blaze", "Inferno Demonlord"),
     VAMPIRE("Vampire", "Riftstalker Bloodfiend");
@@ -20,6 +20,10 @@ enum Slayer {
 
     String key() {
         return name().toLowerCase(Locale.ROOT);
+    }
+
+    String title() {
+        return this == WOLF || this == SPIDER ? I18n.t(title) : title;
     }
 
     String bossName(String label) {

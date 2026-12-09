@@ -54,7 +54,7 @@ final class WhitelistScreen extends Screen {
     private int page;
 
     WhitelistScreen(Screen parent) {
-        super(Component.literal("Liste commune des joueurs"));
+        super(Component.literal(I18n.t("roster.title")));
         this.parent = parent;
     }
 
@@ -71,14 +71,14 @@ final class WhitelistScreen extends Screen {
         page = Math.clamp(page, 0, pages - 1);
 
         EditBox name = addRenderableWidget(new EditBox(font, left, 33, panelWidth - 68, 20,
-            Component.literal("Pseudo Minecraft")));
+            Component.literal(I18n.t("roster.username"))));
         name.setMaxLength(32);
         name.setValue(draft);
         name.setResponder(value -> {
             draft = value;
             error = "";
         });
-        addRenderableWidget(Button.builder(Component.literal("Ajouter"), ignored -> addPlayer(rows))
+        addRenderableWidget(Button.builder(Component.literal(I18n.t("action.add")), ignored -> addPlayer(rows))
             .bounds(right - 64, 33, 64, 20).build());
 
         var names = new ArrayList<>(players.keySet());
@@ -90,7 +90,7 @@ final class WhitelistScreen extends Screen {
             for (Slayer family : FAMILIES) {
                 Checkbox box = Checkbox.builder(Component.empty(), font)
                     .pos(0, y + 1).selected(players.get(player).contains(family))
-                    .tooltip(Tooltip.create(Component.literal(player + " · " + family.title)))
+                    .tooltip(Tooltip.create(Component.literal(player + " · " + family.title())))
                     .onValueChange((checkbox, enabled) -> setEnabled(player, family, enabled)).build();
                 box.setX(columnCenter(family.ordinal()) - box.getWidth() / 2);
                 addRenderableWidget(box);
@@ -99,7 +99,7 @@ final class WhitelistScreen extends Screen {
                 players.remove(player);
                 rebuildWidgets();
             }).bounds(right - 20, y, 20, 20).build();
-            remove.setTooltip(Tooltip.create(Component.literal("Retirer " + player + " de tous les Slayer")));
+            remove.setTooltip(Tooltip.create(Component.literal(I18n.t("roster.remove", player))));
             addRenderableWidget(remove);
         }
         if (pages > 1) {
@@ -112,9 +112,9 @@ final class WhitelistScreen extends Screen {
             next.active = page + 1 < pages;
             addRenderableWidget(next);
         }
-        addRenderableWidget(Button.builder(Component.literal("Enregistrer"), ignored -> save())
+        addRenderableWidget(Button.builder(Component.literal(I18n.t("action.save")), ignored -> save())
             .bounds(center - 104, height - 29, 100, 20).build());
-        addRenderableWidget(Button.builder(Component.translatable("gui.cancel"), ignored -> onClose())
+        addRenderableWidget(Button.builder(Component.literal(I18n.t("action.cancel")), ignored -> onClose())
             .bounds(center + 4, height - 29, 100, 20).build());
         setInitialFocus(name);
     }
@@ -122,9 +122,9 @@ final class WhitelistScreen extends Screen {
     private void addPlayer(int rows) {
         String player = Settings.normalizePlayerName(draft);
         if (player.isEmpty()) {
-            error = "Pseudo invalide (1 à 16 lettres, chiffres ou _).";
+            error = I18n.t("roster.invalid");
         } else if (players.containsKey(player)) {
-            error = "Ce joueur est déjà dans la liste.";
+            error = I18n.t("roster.duplicate");
         } else {
             page = players.size() / rows;
             players.put(player, Set.of());
@@ -156,7 +156,7 @@ final class WhitelistScreen extends Screen {
             Settings.setPlayerRoster(players);
             onClose();
         } catch (IOException | SecurityException ex) {
-            error = "Impossible d’enregistrer la liste blanche.";
+            error = I18n.t("roster.error");
             LoggerFactory.getLogger("WolfSlayerPossession").warn("Could not save player whitelist", ex);
         }
     }
@@ -165,11 +165,11 @@ final class WhitelistScreen extends Screen {
     public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
         super.extractRenderState(graphics, mouseX, mouseY, delta);
         graphics.centeredText(font, getTitle(), width / 2, 14, 0xFFFFFFFF);
-        graphics.text(font, "Pseudo", left + 3, 79, 0xFFFFFFFF, true);
+        graphics.text(font, I18n.t("roster.name"), left + 3, 79, 0xFFFFFFFF, true);
         for (int i = 0; i < FAMILIES.length; i++) {
             int center = columnCenter(i);
             PORTRAITS[i].draw(graphics, center - 8, 58);
-            String label = font.plainSubstrByWidth(FAMILIES[i].title, columnWidth - 2);
+            String label = font.plainSubstrByWidth(FAMILIES[i].title(), columnWidth - 2);
             graphics.centeredText(font, label, center, 79, 0xFFFFFFFF);
         }
         graphics.fill(left, FIRST_ROW - 3, right, FIRST_ROW - 2, 0xFF707070);

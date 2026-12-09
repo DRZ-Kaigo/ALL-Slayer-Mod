@@ -73,7 +73,7 @@ public final class HealthOverlay {
 
     static void drawHealth(GuiGraphicsExtractor graphics, Minecraft client, Slayer family, String value,
                            float x, float y, int width, int height) {
-        DropAlerts.drawMessage(graphics, client, value + " PV", color(family), 1.5f,
+        DropAlerts.drawMessage(graphics, client, value + I18n.t("hud.hp"), color(family), 1.5f,
             x, y, width, height);
     }
 

@@ -156,12 +156,12 @@ public final class SlayerTracker {
 
     private static String mechanics(Slayer family, String name) {
         return switch (family) {
-            case ZOMBIE -> name.equals("Atoned Horror") ? "Évite les zones de TNT" : "Évite de rester immobile";
-            case SPIDER -> name.equals("Conjoined Brood") ? "Phase de fusion" : "Attention aux toiles et sacs d’œufs";
-            case WOLF -> "Attention aux loups invoqués";
-            case ENDERMAN -> "Surveille le bouclier et les balises";
-            case BLAZE -> "Vérifie l’affinité de ta dague";
-            case VAMPIRE -> "Surveille Twinclaws";
+            case ZOMBIE -> name.equals("Atoned Horror") ? I18n.t("hint.tnt") : I18n.t("hint.keep_moving");
+            case SPIDER -> name.equals("Conjoined Brood") ? I18n.t("hint.fusion") : I18n.t("hint.webs");
+            case WOLF -> I18n.t("hint.pups");
+            case ENDERMAN -> I18n.t("hint.beacon");
+            case BLAZE -> I18n.t("hint.dagger");
+            case VAMPIRE -> I18n.t("hint.twinclaws");
         };
     }
 }

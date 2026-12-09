@@ -67,7 +67,7 @@ final class OverlayPositionScreen extends Screen {
         previewHeight = Math.max(1, Math.round(height * previewScale));
         previewLeft = (width - previewWidth) / 2;
         AbstractWidget canvas = addRenderableWidget(new AbstractWidget(previewLeft, previewTop, previewWidth,
-                previewHeight, Component.literal("Zone de placement du HUD")) {
+                previewHeight, Component.literal(I18n.t("hud.canvas"))) {
             @Override
             public void onClick(MouseButtonEvent event, boolean doubleClick) {
                 place(event.x(), event.y());
@@ -101,9 +101,9 @@ final class OverlayPositionScreen extends Screen {
             }
             refreshSelectors();
         }
-        addRenderableWidget(Button.builder(Component.literal("Appliquer"), ignored -> apply())
+        addRenderableWidget(Button.builder(Component.literal(I18n.t("action.apply")), ignored -> apply())
             .bounds(width / 2 - 104, height - 27, 100, 20).build());
-        addRenderableWidget(Button.builder(Component.translatable("gui.cancel"), ignored -> onClose())
+        addRenderableWidget(Button.builder(Component.literal(I18n.t("action.cancel")), ignored -> onClose())
             .bounds(width / 2 + 4, height - 27, 100, 20).build());
         setInitialFocus(canvas);
     }
@@ -141,7 +141,7 @@ final class OverlayPositionScreen extends Screen {
             confirm.save(List.copyOf(positions));
             onClose();
         } catch (IOException | SecurityException ex) {
-            error = "Impossible d’enregistrer la disposition du HUD.";
+            error = I18n.t("hud.error");
         }
     }
 
@@ -153,7 +153,7 @@ final class OverlayPositionScreen extends Screen {
         }
         drawOverlay(selected, graphics);
         graphics.centeredText(font, getTitle(), width / 2, 8, 0xFFFFFFFF);
-        graphics.centeredText(font, "Clique ou fais glisser pour placer. Flèches : ajuster.", width / 2, 21, 0xFFD8D8D8);
+        graphics.centeredText(font, I18n.t("hud.move_help"), width / 2, 21, 0xFFD8D8D8);
         if (!error.isEmpty()) graphics.centeredText(font, error, width / 2, height - 40, 0xFFFF7777);
     }
 
