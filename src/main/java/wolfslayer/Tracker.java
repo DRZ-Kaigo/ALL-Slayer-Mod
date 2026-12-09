@@ -1,14 +1,15 @@
 package wolfslayer;
 
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
+import java.util.Map.Entry;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import net.minecraft.client.Minecraft;
@@ -42,9 +43,15 @@ public final class Tracker {
     private static int loadingHintUntil;
     private static boolean hypixel;
     private static boolean announced;
-    private static final Map<String, Vec3> positions = new HashMap<>();
+    private static String account = "";
+    private static Tracker.Label lastOwnedBoss;
+    private static int lastOwnedBossTick;
+    private static final Map<UUID, Tracker.NearbyBoss> rivals = new HashMap<>();
+    private static final Map<String, UUID> trackedPups = new HashMap<>();
+    private static final Map<UUID, Vec3> positions = new HashMap<>();
     private static final Set<UUID> arrows = new HashSet<>();
     private static int lastShot = -100;
+    private static UUID lastRanger;
     private static Tracker.Evidence evidence;
     private static String lastDiagnostics = "";
     private static volatile String hudText = "";
@@ -77,11 +84,13 @@ public final class Tracker {
 
     private static void changeWorld(Minecraft minecraft) {
         world = minecraft.level;
+        account = minecraft.getUser().getName();
         tick = 0;
         ServerData serverdata = minecraft.getCurrentServer();
         String s = serverdata == null ? "" : serverdata.ip.toLowerCase(Locale.ROOT).split(":", 2)[0];
         hypixel = s.equals("hypixel.net") || s.endsWith(".hypixel.net");
         stopFight();
+        rivals.clear();
         retryAfter = 0;
         loadingHintUntil = hypixel && world != null ? 90 : 0;
     }
@@ -92,7 +101,7 @@ public final class Tracker {
         lastEntityTick = tick;
         announced = flag;
         hudText = "Wolf T5 : combat détecté";
-        LOGGER.info("Wolf T5 detected via {}", flag ? "slayer chat" : "nearby boss name");
+        LOGGER.info("Wolf T5 detected via {}", flag ? "slayer chat" : "matching owner tag");
     }
 
     private static void stopFight() {
@@ -101,8 +110,12 @@ public final class Tracker {
         retryAfter = tick + 100;
         evidence = null;
         lastShot = -100;
+        lastRanger = null;
         lastDiagnostics = "";
         hudText = "";
+        lastOwnedBoss = null;
+        lastOwnedBossTick = 0;
+        trackedPups.clear();
         arrows.clear();
         positions.clear();
     }
@@ -139,7 +152,21 @@ public final class Tracker {
                             startFight(false);
                         }
 
-                        if (tracker$snapshot.boss() != null || !tracker$snapshot.pups().isEmpty()) {
+                        if (tracker$snapshot.bossVisible()) {
+                            if (lastOwnedBoss != null && !lastOwnedBoss.id().equals(tracker$snapshot.boss().id())) {
+                                trackedPups.clear();
+                                positions.clear();
+                                arrows.clear();
+                                lastShot = -100;
+                                lastRanger = null;
+                                evidence = null;
+                            }
+
+                            lastOwnedBoss = tracker$snapshot.boss();
+                            lastOwnedBossTick = tick;
+                        }
+
+                        if (tracker$snapshot.bossVisible() || !tracker$snapshot.pups().isEmpty()) {
                             lastEntityTick = tick;
                         }
 
@@ -150,26 +177,36 @@ public final class Tracker {
                                 logScene(tracker$snapshot);
                             }
 
-                            double d0 = tracker$snapshot.boss() == null ? Double.NaN : readHp(tracker$snapshot.boss().text());
-                            if (d0 <= 20.0) {
-                                hudText = "Wolf T5 : attaque le Packmaster Soul";
+                            if (tracker$snapshot.boss() == null) {
+                                hudText = "Wolf T5 : recherche du boss de " + account;
                                 positions.clear();
                                 evidence = null;
                             } else {
-                                List<Tracker.Evidence> list = findEvidence(tracker$snapshot, minecraft.player, d0);
-                                if (list.stream().map(Tracker.Evidence::breed).distinct().limit(2L).count() > 1L) {
+                                tracker$snapshot.pups().forEach((s, tracker$pup) -> trackedPups.put(s, tracker$pup.label().id()));
+                                double d0 = readHp(tracker$snapshot.boss().text());
+                                if (d0 <= 20.0) {
+                                    hudText = "Wolf T5 : attaque le Packmaster Soul";
+                                    positions.clear();
                                     evidence = null;
-                                } else if (!list.isEmpty()) {
-                                    evidence = (Tracker.Evidence)list.getFirst();
-                                }
-
-                                if (tracker$snapshot.pups().isEmpty()) {
-                                    evidence = null;
-                                    hudText = "Wolf T5 : combat détecté, loups non identifiés";
-                                } else if (evidence != null && tick - evidence.tick() <= 30 && tracker$snapshot.pups().containsKey(evidence.breed())) {
-                                    hudText = "Possédé probable : " + evidence.breed() + " (" + evidence.reason() + ")";
                                 } else {
-                                    hudText = "Wolf T5 : " + tracker$snapshot.pups().size() + " type(s) de loup repéré(s), aucun indice clair";
+                                    List<Tracker.Evidence> list = findEvidence(tracker$snapshot, minecraft.player, d0);
+                                    if (list.stream().map(Tracker.Evidence::breed).distinct().limit(2L).count() > 1L) {
+                                        evidence = null;
+                                    } else if (!list.isEmpty()) {
+                                        evidence = (Tracker.Evidence)list.getFirst();
+                                    }
+
+                                    if (tracker$snapshot.pups().isEmpty()) {
+                                        evidence = null;
+                                        hudText = "Wolf T5 : ton boss est identifié, loups encore incertains";
+                                    } else if (evidence != null
+                                        && tick - evidence.tick() <= 30
+                                        && tracker$snapshot.pups().containsKey(evidence.breed())
+                                        && tracker$snapshot.pups().get(evidence.breed()).label().id().equals(evidence.pupId())) {
+                                        hudText = "Possédé probable : " + evidence.breed() + " (" + evidence.reason() + ")";
+                                    } else {
+                                        hudText = "Wolf T5 : ton boss · " + tracker$snapshot.pups().size() + " type(s) de loup repéré(s)";
+                                    }
                                 }
                             }
                         }
@@ -180,12 +217,14 @@ public final class Tracker {
     }
 
     private static Tracker.Snapshot observe(LocalPlayer localplayer) {
-        ArrayList<Tracker.Label> labels = new ArrayList<>();
+        ArrayList<Tracker.Label> bossLabels = new ArrayList<>();
+        ArrayList<Tracker.Label> pupLabels = new ArrayList<>();
+        ArrayList<BossOwnership.Tag> ownerTags = new ArrayList<>();
         ArrayList<Wolf> wolves = new ArrayList<>();
         ArrayList<AbstractArrow> nearbyArrows = new ArrayList<>();
 
         for (Entity entity : world.entitiesForRendering()) {
-            if (!(entity.distanceToSqr(localplayer) > 576.0)) {
+            if (!(entity.distanceToSqr(localplayer) > 1024.0)) {
                 if (entity instanceof Wolf wolf && wolf.isAlive() && !wolf.isInvisible() && localplayer.hasLineOfSight(wolf)) {
                     wolves.add(wolf);
                 }
@@ -196,31 +235,121 @@ public final class Tracker {
 
                 Component component = entity instanceof TextDisplay textdisplay ? ((TextAccessor)textdisplay).wolfSlayerText() : entity.getCustomName();
                 if (component != null) {
-                    String s1 = clean(component.getString());
-                    String s = breed(s1);
-                    if ((s != null || s1.contains("Packmaster Soul")) && visible(localplayer, entity.position())) {
-                        labels.add(new Tracker.Label(s1, s, entity.position(), entity instanceof Wolf wolf1 ? wolf1 : null));
+                    String s2 = clean(component.getString());
+                    String s = BossOwnership.playerName(s2);
+                    String s1 = breed(s2);
+                    boolean flag = isSlayerLabel(s2);
+                    if ((s != null || s1 != null || flag) && visible(localplayer, entity.position())) {
+                        Tracker.Label tracker$label = new Tracker.Label(
+                            entity.getUUID(), s2, s1, entity.position(), entity instanceof Wolf wolf1 ? wolf1 : null
+                        );
+                        if (flag) {
+                            bossLabels.add(tracker$label);
+                        }
+
+                        if (s1 != null) {
+                            pupLabels.add(tracker$label);
+                        }
+
+                        if (s != null && !flag) {
+                            ownerTags.add(new BossOwnership.Tag(s, tracker$label.position()));
+                        }
                     }
                 }
             }
         }
 
-        Tracker.Label tracker$label = labels.stream()
-            .filter(tracker$label1 -> tracker$label1.text().contains("Packmaster Soul"))
-            .min(Comparator.comparingDouble(tracker$label1 -> tracker$label1.position().distanceToSqr(localplayer.position())))
-            .orElse(null);
+        Tracker.Label tracker$label1 = selectOwnedBoss(bossLabels, ownerTags);
+        boolean flag1 = tracker$label1 != null;
+        if (!flag1 && lastOwnedBoss != null && tick - lastOwnedBossTick <= 60 && !rivals.containsKey(lastOwnedBoss.id())) {
+            tracker$label1 = lastOwnedBoss;
+        }
+
+        Map<String, Tracker.Pup> pups = tracker$label1 == null ? Map.of() : selectPups(tracker$label1, flag1, pupLabels, wolves);
+        List<String> nearbyLabels = pupLabels.stream().map(Tracker.Label::text).distinct().sorted().limit(8L).toList();
+        return new Tracker.Snapshot(tracker$label1, flag1, pups, nearbyArrows, wolves.size(), bossLabels.size(), ownerTags.size(), nearbyLabels);
+    }
+
+    private static boolean isSlayerLabel(String s) {
+        return s.contains("Packmaster Soul")
+            || s.contains("Sven Packmaster")
+            || s.contains("Revenant Horror")
+            || s.contains("Atoned Horror")
+            || s.contains("Voidgloom Seraph")
+            || s.contains("Tarantula Broodfather")
+            || s.contains("Conjoined Brood")
+            || s.contains("Inferno Demonlord")
+            || s.contains("Riftstalker Bloodfiend");
+    }
+
+    private static Tracker.Label selectOwnedBoss(List<Tracker.Label> list, List<BossOwnership.Tag> list1) {
+        List<BossOwnership.Boss> list2 = list.stream()
+            .map(tracker$label3 -> new BossOwnership.Boss(tracker$label3.id(), tracker$label3.position(), BossOwnership.playerName(tracker$label3.text())))
+            .toList();
+        ArrayList<Tracker.Label> confirmed = new ArrayList<>();
+        Tracker.Label tracker$label = null;
+
+        for (int i = 0; i < list.size(); i++) {
+            Tracker.Label tracker$label1 = (Tracker.Label)list.get(i);
+            String s = BossOwnership.resolve((BossOwnership.Boss)list2.get(i), list2, list1);
+            boolean flag = tracker$label1.text().contains("Packmaster Soul");
+            if (flag && account.equalsIgnoreCase(s)) {
+                confirmed.add(tracker$label1);
+                rivals.remove(tracker$label1.id());
+            } else if (flag && s == null && lastOwnedBoss != null && lastOwnedBoss.id().equals(tracker$label1.id()) && !rivals.containsKey(tracker$label1.id())
+                )
+             {
+                tracker$label = tracker$label1;
+            } else {
+                rivals.put(tracker$label1.id(), new Tracker.NearbyBoss(tracker$label1.position(), tick));
+            }
+        }
+
+        rivals.values().removeIf(tracker$nearbyboss -> tick - tracker$nearbyboss.seenTick() > 60);
+        if (confirmed.size() == 1) {
+            return (Tracker.Label)confirmed.getFirst();
+        }
+
+        if (lastOwnedBoss != null) {
+            for (Tracker.Label tracker$label2 : confirmed) {
+                if (lastOwnedBoss.id().equals(tracker$label2.id())) {
+                    return tracker$label2;
+                }
+            }
+        }
+
+        return confirmed.isEmpty() ? tracker$label : null;
+    }
+
+    private static Map<String, Tracker.Pup> selectPups(Tracker.Label tracker$label, boolean flag, List<Tracker.Label> list, List<Wolf> list1) {
+        List<Vec3> list2 = rivals.values().stream().map(Tracker.NearbyBoss::position).toList();
+        HashMap<String, List<Tracker.Label>> byBreed = new HashMap<>();
+        boolean flag1 = lastOwnedBoss != null && lastOwnedBoss.id().equals(tracker$label.id());
+
+        for (Tracker.Label tracker$label1 : list) {
+            boolean flag2 = flag1 && tracker$label1.id().equals(trackedPups.get(tracker$label1.breed()));
+            if ((flag || flag2) && BossOwnership.belongsToArea(tracker$label1.position(), tracker$label.position(), list2)) {
+                byBreed.computeIfAbsent(tracker$label1.breed(), s -> new ArrayList<>()).add(tracker$label1);
+            }
+        }
+
         HashMap<String, Tracker.Pup> pups = new HashMap<>();
-        labels.stream()
-            .filter(tracker$label1 -> tracker$label1.breed() != null)
-            .sorted(Comparator.comparingDouble(tracker$label1 -> tracker$label1.position().distanceToSqr(localplayer.position())))
-            .forEach(tracker$label1 -> {
-                Wolf wolf2 = matchWolf(tracker$label1, wolves);
-                pups.putIfAbsent(
-                    tracker$label1.breed(), new Tracker.Pup(tracker$label1, wolf2 == null ? tracker$label1.position() : wolf2.position(), wolf2)
-                );
-            });
-        List<String> nearbyLabels = labels.stream().map(Tracker.Label::text).distinct().sorted().limit(8L).toList();
-        return new Tracker.Snapshot(tracker$label, pups, nearbyArrows, wolves.size(), nearbyLabels);
+
+        for (Entry<String, List<Tracker.Label>> entry : byBreed.entrySet()) {
+            UUID uuid = flag1 ? trackedPups.get(entry.getKey()) : null;
+            List<Tracker.Label> options = entry.getValue();
+            Tracker.Label tracker$label2 = options.stream().filter(tracker$label3 -> tracker$label3.id().equals(uuid)).findFirst().orElse(null);
+            if (tracker$label2 == null && options.size() == 1) {
+                tracker$label2 = (Tracker.Label)options.getFirst();
+            }
+
+            if (tracker$label2 != null) {
+                Wolf wolf = matchWolf(tracker$label2, list1);
+                pups.put(tracker$label2.breed(), new Tracker.Pup(tracker$label2, wolf == null ? tracker$label2.position() : wolf.position(), wolf));
+            }
+        }
+
+        return pups;
     }
 
     private static List<Tracker.Evidence> findEvidence(Tracker.Snapshot tracker$snapshot, LocalPlayer localplayer, double d0) {
@@ -229,20 +358,27 @@ public final class Tracker {
         for (Tracker.Pup tracker$pup : tracker$snapshot.pups().values()) {
             String s = tracker$pup.label().breed();
             Vec3 vec3 = tracker$pup.position();
-            Vec3 vec31 = positions.get(s);
+            Vec3 vec31 = positions.get(tracker$pup.label().id());
             if (tracker$pup.label().text().toLowerCase(Locale.ROOT).contains("possessed")) {
-                candidates.add(new Tracker.Evidence(s, "nom du loup", tick));
-            } else if (d0 > 40.0
-                && horizontalDistanceSquared(vec3, tracker$snapshot.boss().position()) < 2.25
+                candidates.add(new Tracker.Evidence(s, tracker$pup.label().id(), "nom du loup", tick));
+            } else if (tracker$snapshot.bossVisible()
+                && d0 > 40.0
+                && BossOwnership.horizontalDistanceSquared(vec3, tracker$snapshot.boss().position()) < 2.25
                 && tracker$snapshot.boss().position().y - vec3.y > 0.6
                 && tracker$snapshot.boss().position().y - vec3.y < 3.8) {
-                candidates.add(new Tracker.Evidence(s, "fantôme proche", tick));
-            } else if (s.equals("Explosive") && vec31 != null && horizontalDistanceSquared(vec3, vec31) > 7.29) {
-                candidates.add(new Tracker.Evidence(s, "téléportation", tick));
+                candidates.add(new Tracker.Evidence(s, tracker$pup.label().id(), "fantôme proche", tick));
+            } else if (s.equals("Explosive") && vec31 != null && BossOwnership.horizontalDistanceSquared(vec3, vec31) > 7.29) {
+                candidates.add(new Tracker.Evidence(s, tracker$pup.label().id(), "téléportation", tick));
             }
         }
 
         Tracker.Pup tracker$pup1 = tracker$snapshot.pups().get("Ranger");
+        UUID uuid = tracker$pup1 == null ? null : tracker$pup1.label().id();
+        if (!Objects.equals(uuid, lastRanger)) {
+            lastRanger = uuid;
+            lastShot = -100;
+        }
+
         HashSet<UUID> visibleArrows = new HashSet<>();
 
         for (AbstractArrow abstractarrow : tracker$snapshot.arrows()) {
@@ -251,11 +387,12 @@ public final class Tracker {
                 Entity entity = abstractarrow.getOwner();
                 boolean flag = entity != null && entity == tracker$pup1.wolf()
                     || entity == null
-                        && horizontalDistanceSquared(abstractarrow.position(), tracker$pup1.position()) < 4.0
+                        && rivals.isEmpty()
+                        && BossOwnership.horizontalDistanceSquared(abstractarrow.position(), tracker$pup1.position()) < 4.0
                         && abstractarrow.getDeltaMovement().dot(localplayer.position().subtract(abstractarrow.position())) > 0.0;
                 if (flag) {
                     if (tick - lastShot <= 10) {
-                        candidates.add(new Tracker.Evidence("Ranger", "rafale", tick));
+                        candidates.add(new Tracker.Evidence("Ranger", uuid, "rafale", tick));
                     }
 
                     lastShot = tick;
@@ -266,13 +403,17 @@ public final class Tracker {
         arrows.clear();
         arrows.addAll(visibleArrows);
         positions.clear();
-        tracker$snapshot.pups().forEach((s1, tracker$pup2) -> positions.put(s1, tracker$pup2.position()));
+        tracker$snapshot.pups().values().forEach(tracker$pup2 -> positions.put(tracker$pup2.label().id(), tracker$pup2.position()));
         return candidates;
     }
 
     private static void logScene(Tracker.Snapshot tracker$snapshot) {
-        String s = "boss="
+        String s = "ownedBoss="
             + (tracker$snapshot.boss() != null)
+            + ", nearbyBosses="
+            + tracker$snapshot.nearbyBosses()
+            + ", ownerTags="
+            + tracker$snapshot.ownerTags()
             + ", wolves="
             + tracker$snapshot.visibleWolves()
             + ", recognized="
@@ -317,7 +458,7 @@ public final class Tracker {
         for (Wolf wolf1 : list) {
             double d1 = tracker$label.position().y - wolf1.position().y;
             if (!(d1 < -0.5) && !(d1 > 3.5)) {
-                double d2 = horizontalDistanceSquared(tracker$label.position(), wolf1.position());
+                double d2 = BossOwnership.horizontalDistanceSquared(tracker$label.position(), wolf1.position());
                 if (d2 < d0) {
                     d0 = d2;
                     wolf = wolf1;
@@ -333,21 +474,27 @@ public final class Tracker {
         return matcher.find() ? Double.parseDouble(matcher.group(1).replace(',', '.')) : Double.NaN;
     }
 
-    private static double horizontalDistanceSquared(Vec3 vec3, Vec3 vec31) {
-        double d0 = vec3.x - vec31.x;
-        double d1 = vec3.z - vec31.z;
-        return d0 * d0 + d1 * d1;
+    private record Evidence(String breed, UUID pupId, String reason, int tick) {
     }
 
-    private record Evidence(String breed, String reason, int tick) {
+    private record Label(UUID id, String text, String breed, Vec3 position, Wolf wolf) {
     }
 
-    private record Label(String text, String breed, Vec3 position, Wolf wolf) {
+    private record NearbyBoss(Vec3 position, int seenTick) {
     }
 
     private record Pup(Tracker.Label label, Vec3 position, Wolf wolf) {
     }
 
-    private record Snapshot(Tracker.Label boss, Map<String, Tracker.Pup> pups, List<AbstractArrow> arrows, int visibleWolves, List<String> labels) {
+    private record Snapshot(
+        Tracker.Label boss,
+        boolean bossVisible,
+        Map<String, Tracker.Pup> pups,
+        List<AbstractArrow> arrows,
+        int visibleWolves,
+        int nearbyBosses,
+        int ownerTags,
+        List<String> labels
+    ) {
     }
 }
