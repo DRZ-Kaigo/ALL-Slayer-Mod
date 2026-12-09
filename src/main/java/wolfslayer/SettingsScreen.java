@@ -20,9 +20,10 @@ final class SettingsScreen extends Screen {
     private AbstractSliderButton thicknessSlider;
     private int lineThickness;
     private String saveError = "";
+    private boolean categoriesOpen;
 
     SettingsScreen(Screen parent, Slayer family) {
-        super(Component.literal("Slayer · " + family.title));
+        super(Component.literal("All-Slayer-Mod"));
         this.parent = parent;
         this.family = family;
         lineThickness = Settings.lineThickness(family);
@@ -31,7 +32,20 @@ final class SettingsScreen extends Screen {
     @Override
     protected void init() {
         buttons.clear();
-        int columns = width >= 390 || height < 335 ? 2 : 1;
+        int menuWidth = Math.min(232, width - 24);
+        int menuLeft = (width - menuWidth) / 2;
+        Button categories = addRenderableWidget(Button.builder(
+            Component.literal("Catégorie · " + family.title + (categoriesOpen ? "  ▴" : "  ▾")), ignored -> {
+                categoriesOpen = !categoriesOpen;
+                rebuildWidgets();
+            }).bounds(menuLeft, 33, menuWidth, 20).build());
+        if (categoriesOpen) {
+            addCategories(menuLeft, menuWidth);
+            setInitialFocus(categories);
+            return;
+        }
+
+        int columns = width >= 390 || height < 360 ? 2 : 1;
         int buttonWidth = Math.min(232, (width - 24 - (columns - 1) * 8) / columns);
         int layoutWidth = columns * buttonWidth + (columns - 1) * 8;
         int left = (width - layoutWidth) / 2;
@@ -40,11 +54,11 @@ final class SettingsScreen extends Screen {
                 Feature.NAME, Feature.GHOST, Feature.TELEPORT, Feature.VOLLEY, Feature.HEALTH, Feature.MECHANICS)
             : List.of(Feature.TRACKING, Feature.HUD, Feature.DIRECTION, Feature.HEALTH, Feature.MECHANICS);
         int rows = (features.size() + 3 + columns - 1) / columns;
-        int spacing = Math.max(19, Math.min(24, (height - 76) / rows));
+        int spacing = Math.max(19, Math.min(24, (height - 109) / rows));
         for (int i = 0; i < features.size(); i++) {
             Feature feature = features.get(i);
             Button button = Button.builder(label(feature), ignored -> change(feature))
-                .bounds(left + i % columns * (buttonWidth + 8), 36 + i / columns * spacing, buttonWidth, 18)
+                .bounds(left + i % columns * (buttonWidth + 8), 60 + i / columns * spacing, buttonWidth, 18)
                 .build();
             button.setTooltip(Tooltip.create(Component.literal(feature.help)));
             buttons.put(feature, addRenderableWidget(button));
@@ -53,21 +67,44 @@ final class SettingsScreen extends Screen {
         colorButton = addRenderableWidget(Button.builder(Component.empty(),
                 ignored -> minecraft.gui.setScreen(new ColorScreen(this, family)))
             .bounds(left + colorIndex % columns * (buttonWidth + 8),
-                36 + colorIndex / columns * spacing, buttonWidth, 18)
+                60 + colorIndex / columns * spacing, buttonWidth, 18)
             .build());
         int sliderIndex = colorIndex + 1;
         thicknessSlider = addRenderableWidget(createThicknessSlider(
             left + sliderIndex % columns * (buttonWidth + 8),
-            36 + sliderIndex / columns * spacing, buttonWidth));
+            60 + sliderIndex / columns * spacing, buttonWidth));
         int whitelistIndex = sliderIndex + 1;
         addRenderableWidget(Button.builder(Component.literal("Liste des joueurs"),
                 ignored -> minecraft.gui.setScreen(new WhitelistScreen(this)))
             .bounds(left + whitelistIndex % columns * (buttonWidth + 8),
-                36 + whitelistIndex / columns * spacing, buttonWidth, 18)
+                60 + whitelistIndex / columns * spacing, buttonWidth, 18)
             .build());
         addRenderableWidget(Button.builder(Component.translatable("gui.done"), ignored -> onClose())
             .bounds((width - 120) / 2, height - 33, 120, 20).build());
         refresh();
+    }
+
+    private void addCategories(int left, int menuWidth) {
+        Slayer[] families = Slayer.values();
+        int columns = height < 210 ? 2 : 1;
+        int gap = 4;
+        int buttonWidth = (menuWidth - (columns - 1) * gap) / columns;
+        for (int i = 0; i < families.length; i++) {
+            Slayer category = families[i];
+            Component label = Component.literal((category == family ? "✓  " : "") + category.title);
+            addRenderableWidget(Button.builder(label, ignored -> selectCategory(category))
+                .bounds(left + i % columns * (buttonWidth + gap), 55 + i / columns * 21, buttonWidth, 20)
+                .build());
+        }
+    }
+
+    private void selectCategory(Slayer category) {
+        if (category == family) {
+            categoriesOpen = false;
+            rebuildWidgets();
+        } else if (saveThickness()) {
+            minecraft.gui.setScreen(new SettingsScreen(parent, category));
+        }
     }
 
     private AbstractSliderButton createThicknessSlider(int x, int y, int width) {
@@ -135,12 +172,23 @@ final class SettingsScreen extends Screen {
 
     @Override
     public void onClose() {
+        if (categoriesOpen) {
+            categoriesOpen = false;
+            rebuildWidgets();
+        } else if (saveThickness()) {
+            minecraft.gui.setScreen(parent);
+        }
+    }
+
+    private boolean saveThickness() {
         try {
             Settings.setLineThickness(family, lineThickness);
-            minecraft.gui.setScreen(parent);
+            saveError = "";
+            return true;
         } catch (IOException | SecurityException error) {
             saveError = "Impossible d’enregistrer l’épaisseur.";
             LoggerFactory.getLogger("WolfSlayerPossession").warn("Could not save line thickness", error);
+            return false;
         }
     }
 }

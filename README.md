@@ -6,7 +6,7 @@ Mod client pour les six familles de Slayer de Hypixel SkyBlock. Il repère les b
 
 - Minecraft 26.2, Fabric Loader 0.20.1 ou ultérieur et Java 25.
 - Place le JAR du mod dans le dossier `mods` de ton instance.
-- Avec Mod Menu 20.0.4, ouvre **Mods → All-Slayer-Mod → Configurer**, puis choisis Zombie, Araignée, Loup, Enderman, Blaze ou Vampire. Chaque écran enregistre ses options, sa couleur et l’épaisseur de son trait indépendamment.
+- En jeu, tape `/asm`, ou ouvre **Mods → All-Slayer-Mod → Configurer**. Choisis ensuite Zombie, Araignée, Loup, Enderman, Blaze ou Vampire dans le menu déroulant. Chaque catégorie a ses propres options, sa couleur et son épaisseur de trait.
 
 ## Liste commune des joueurs
 
@@ -18,7 +18,7 @@ Ton propre boss est prioritaire. Pour suivre le boss d’un autre joueur, sa cas
 
 Installe un **JDK 25** et **Python 3.9 ou ultérieur**. Place les outils Java dans le `PATH` ou définis `JAVA_HOME` sur le dossier du JDK.
 
-Depuis ce dossier, lance `python build.py` (ou `py -3 build.py` sur Windows). Le premier lancement vérifie et télécharge les dépendances de compilation dans `build/dependencies`. Le résultat se trouve dans `build/all-slayer-mod-0.3.1.jar`.
+Depuis ce dossier, lance `python build.py` (ou `py -3 build.py` sur Windows). Le premier lancement vérifie et télécharge les dépendances de compilation dans `build/dependencies`. Le résultat se trouve dans `build/all-slayer-mod-0.3.2.jar`.
 
 - `src/main/java` contient le code du mod.
 - `src/main/resources` contient les métadonnées Fabric, la configuration des mixins et la texture unie utilisée pour la coloration.
