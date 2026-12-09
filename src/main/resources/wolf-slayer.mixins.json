@@ -1,6 +1,6 @@
 {
   "required": true,
   "package": "wolfslayer.mixin",
-  "client": ["MinecraftMixin", "ChatMixin", "TextDisplayMixin"],
+  "client": ["MinecraftMixin", "HudMixin", "ChatMixin", "TextDisplayMixin"],
   "injectors": {"defaultRequire": 1}
 }
