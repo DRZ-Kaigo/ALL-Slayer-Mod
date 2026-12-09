@@ -17,6 +17,8 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.network.chat.Component;
+import wolfslayer.Settings.Feature;
+import wolfslayer.SharedSlayerSettings.Option;
 
 public final class DropAlerts {
     static final float MIN_SCALE = 0.75f;
@@ -62,9 +64,10 @@ public final class DropAlerts {
     record Preference(String text, int color, float scale, float x, float y, Map<String, Boolean> drops,
                       Map<String, Set<Slayer>> categories, boolean cocoon) {}
     private record Alert(ClientLevel world, String item, long expires) {}
+    private record Cocoon(Alert alert, Slayer family) {}
     private static Preference preference = load();
     private static Alert alert;
-    private static Alert cocoonAlert;
+    private static Cocoon cocoonAlert;
 
     private DropAlerts() {}
 
@@ -104,14 +107,23 @@ public final class DropAlerts {
         return COCOON.matcher(ChatFormatting.stripFormatting(message).strip()).matches();
     }
 
+    static boolean cocoonEnabled(Slayer family) {
+        return family == null
+            ? SharedSlayerSettings.enabled(null, Option.COCOON, preference.cocoon())
+            : Settings.enabled(family, Feature.COCOON);
+    }
+
     public static void onChat(String message) {
         Minecraft client = Minecraft.getInstance();
         var server = client.getCurrentServer();
         if (client.level == null || server == null) return;
         String host = server.ip.toLowerCase(Locale.ROOT).split(":", 2)[0];
         if (!host.equals("hypixel.net") && !host.endsWith(".hypixel.net")) return;
-        if (preference.cocoon() && isCocoonMessage(message)) {
-            cocoonAlert = new Alert(client.level, "", System.nanoTime() + 4_000_000_000L);
+        if (isCocoonMessage(message)) {
+            Slayer family = SlayerTracker.recentPersonalSlayer(client.level);
+            if (cocoonEnabled(family)) {
+                cocoonAlert = new Cocoon(new Alert(client.level, "", System.nanoTime() + 4_000_000_000L), family);
+            }
             return;
         }
         String item = dropFromChat(message);
@@ -124,7 +136,8 @@ public final class DropAlerts {
     public static void draw(GuiGraphicsExtractor graphics, Minecraft client) {
         int width = graphics.guiWidth();
         int height = graphics.guiHeight();
-        boolean cocoon = preference.cocoon() && isVisible(cocoonAlert, client);
+        boolean cocoon = cocoonAlert != null && isVisible(cocoonAlert.alert(), client)
+            && cocoonEnabled(cocoonAlert.family());
         if (cocoon) {
             drawMessage(graphics, client, I18n.t("cocoon.message"), preference.color(), preference.scale(),
                 preference.x(), preference.y(), width, height);

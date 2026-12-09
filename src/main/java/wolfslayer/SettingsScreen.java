@@ -32,7 +32,7 @@ final class SettingsScreen extends Screen {
     private static final Pattern MARKS = Pattern.compile("\\p{M}+");
     private enum Section {
         TRACKING("section.tracking", Feature.TRACKING, Feature.DIRECTION),
-        DISPLAY("section.display", Feature.HUD, Feature.HEALTH, Feature.MECHANICS),
+        DISPLAY("section.display", Feature.HUD, Feature.HEALTH, Feature.COCOON, Feature.MECHANICS),
         POSSESSION("section.possession", Feature.HIGHLIGHT, Feature.NAME, Feature.GHOST, Feature.TELEPORT, Feature.VOLLEY);
 
         final String title;
@@ -107,6 +107,9 @@ final class SettingsScreen extends Screen {
         sidebar = panelWidth >= 365 && bottom - top >= 236;
         addRenderableWidget(Button.builder(Component.literal(I18n.t("language.title")), ignored ->
             minecraft.gui.setScreen(new LanguageScreen(this))).bounds(right - 97, top + 8, 88, 20).build());
+        addRenderableWidget(Button.builder(Component.literal(I18n.t("general.title")), ignored -> {
+            if (saveThickness()) minecraft.gui.setScreen(new GeneralSettingsScreen(this));
+        }).bounds(right - 183, top + 8, 80, 20).build());
         if (sidebar) categoriesOpen = false;
         contentLeft = left + (sidebar ? 122 : 9);
         capacity = Math.max(1, (bottom - top - FIRST_ROW - 58) / ROW_HEIGHT);
@@ -327,7 +330,7 @@ final class SettingsScreen extends Screen {
         toggles.forEach((feature, button) -> {
             boolean enabled = Settings.enabled(family, feature);
             button.setMessage(Component.literal(enabled ? I18n.t("toggle.on") : I18n.t("toggle.off")).withColor(enabled ? ACCENT : SECONDARY));
-            button.active = tracking || feature == Feature.TRACKING;
+            button.active = tracking || feature == Feature.TRACKING || feature == Feature.COCOON;
         });
         colorButtons.forEach((extra, button) -> {
             int color = extra == Extra.HEALTH_COLOR ? HealthOverlay.color(family) : Settings.highlightColor(family);
@@ -335,6 +338,10 @@ final class SettingsScreen extends Screen {
                 .append(Component.literal(Settings.hexColor(color)).withColor(0xFFFFFF)));
         });
         if (thicknessSlider != null) thicknessSlider.active = tracking && Settings.enabled(family, Feature.DIRECTION);
+    }
+
+    void reloadSharedSettings() {
+        lineThickness = Settings.lineThickness(family);
     }
 
     private void editHud() {

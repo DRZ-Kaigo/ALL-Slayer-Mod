@@ -2,6 +2,7 @@ package wolfslayer;
 
 import java.util.ArrayList;
 import java.util.EnumMap;
+import java.util.EnumSet;
 import java.util.Locale;
 import java.util.UUID;
 import java.util.regex.Pattern;
@@ -27,6 +28,8 @@ public final class SlayerTracker {
     private static int tick;
     private static Vec3 pendingHit;
     private static Target target;
+    private static Slayer recentPersonalFamily;
+    private static long personalFamilyUntil;
 
     private record Label(BossOwnership.Boss boss, Slayer family, String text) {}
     private record Target(Label label, String name, boolean personal) {}
@@ -51,6 +54,7 @@ public final class SlayerTracker {
         String host = server == null ? "" : server.ip.toLowerCase(Locale.ROOT).split(":", 2)[0];
         hypixel = host.equals("hypixel.net") || host.endsWith(".hypixel.net");
         tick = 0;
+        recentPersonalFamily = null;
         rosterChanged();
     }
 
@@ -63,6 +67,7 @@ public final class SlayerTracker {
     public static void update(Minecraft client) {
         if (client.level != world) changeWorld(client);
         if (!hypixel || world == null || client.player == null || !client.player.isAlive()) {
+            recentPersonalFamily = null;
             if (target != null || pendingHit != null || !attacked.isEmpty()) rosterChanged();
             return;
         }
@@ -96,12 +101,14 @@ public final class SlayerTracker {
         double bestDistance = Double.POSITIVE_INFINITY;
         Vec3 hit = pendingHit;
         pendingHit = null;
+        var personalFamilies = EnumSet.noneOf(Slayer.class);
         for (Label label : labels) {
             Slayer family = label.family();
             String name = family.bossName(label.text());
-            if ("Packmaster Soul".equals(name) || !Settings.enabled(family, Feature.TRACKING)) continue;
             String owner = BossOwnership.resolve(label.boss(), bosses, tags);
             boolean personal = account.equalsIgnoreCase(owner);
+            if (personal) personalFamilies.add(family);
+            if ("Packmaster Soul".equals(name) || !Settings.enabled(family, Feature.TRACKING)) continue;
             if (!personal) {
                 if (!Settings.isWhitelisted(family, owner)) continue;
                 UUID id = label.boss().id();
@@ -118,7 +125,15 @@ public final class SlayerTracker {
                 bestDistance = distance;
             }
         }
+        if (!personalFamilies.isEmpty()) {
+            recentPersonalFamily = personalFamilies.size() == 1 ? personalFamilies.iterator().next() : null;
+            personalFamilyUntil = System.nanoTime() + 6_000_000_000L;
+        }
         target = best;
+    }
+
+    static Slayer recentPersonalSlayer(ClientLevel level) {
+        return level == world && System.nanoTime() - personalFamilyUntil < 0 ? recentPersonalFamily : null;
     }
 
     public static boolean draw(GuiGraphicsExtractor graphics, Minecraft client) {

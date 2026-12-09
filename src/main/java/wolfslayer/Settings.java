@@ -15,6 +15,7 @@ import java.util.Set;
 import java.util.regex.Pattern;
 import net.fabricmc.loader.api.FabricLoader;
 import org.slf4j.LoggerFactory;
+import wolfslayer.SharedSlayerSettings.Option;
 
 final class Settings {
     enum Feature {
@@ -27,6 +28,7 @@ final class Settings {
         TELEPORT("teleport", "feature.teleport", "feature.teleport_help"),
         VOLLEY("volley", "feature.volley", "feature.volley_help"),
         HEALTH("health", "feature.health", "feature.health_help"),
+        COCOON("cocoon", "cocoon.toggle", "feature.cocoon_help"),
         MECHANICS("mechanics", "feature.mechanics", "feature.mechanics_help");
 
         final String key;
@@ -77,7 +79,12 @@ final class Settings {
     }
 
     static boolean enabled(Slayer family, Feature feature) {
-        return preferences(family).features().get(feature);
+        return switch (feature) {
+            case HEALTH -> SharedSlayerSettings.enabled(family, Option.HEALTH,
+                preferences(family).features().get(Feature.HEALTH));
+            case COCOON -> SharedSlayerSettings.enabled(family, Option.COCOON, DropAlerts.preference().cocoon());
+            default -> preferences(family).features().get(feature);
+        };
     }
 
     static int highlightColor() {
@@ -93,7 +100,7 @@ final class Settings {
     }
 
     static int lineThickness(Slayer family) {
-        return preferences(family).lineThickness();
+        return SharedSlayerSettings.thickness(family, preferences(family).lineThickness());
     }
 
     static synchronized Map<String, Set<Slayer>> playerRoster() {
@@ -156,6 +163,11 @@ final class Settings {
     }
 
     static synchronized void toggle(Slayer family, Feature feature) throws IOException {
+        if (feature == Feature.HEALTH || feature == Feature.COCOON) {
+            Option option = feature == Feature.HEALTH ? Option.HEALTH : Option.COCOON;
+            SharedSlayerSettings.set(family, option, Boolean.toString(!enabled(family, feature)));
+            return;
+        }
         Preferences current = preferences(family);
         var next = new EnumMap<Feature, Boolean>(current.features());
         next.put(feature, !next.get(feature));
@@ -169,10 +181,9 @@ final class Settings {
     }
 
     static synchronized void setLineThickness(Slayer family, int thickness) throws IOException {
-        Preferences current = preferences(family);
         int value = Math.clamp(thickness, MIN_LINE_THICKNESS, MAX_LINE_THICKNESS);
-        if (value != current.lineThickness()) {
-            save(family, new Preferences(current.features(), current.color(), value, current.whitelistedPlayers()));
+        if (value != lineThickness(family)) {
+            SharedSlayerSettings.set(family, Option.THICKNESS, Integer.toString(value));
         }
     }
 

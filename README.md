@@ -18,7 +18,9 @@ Ton propre boss est prioritaire. Pour suivre le boss d’un autre joueur, sa cas
 
 Dans `/asm`, ouvre **Loot** (ou **Butin** en français), puis choisis les drops à signaler. Sélectionne le Slayer, coche un objet du catalogue ou ajoute son nom tel qu’il apparaît dans le chat. Un drop commun à plusieurs familles partage la même case. Le message en gras insère le nom du drop à la place de `{drop}`. Tu peux choisir sa couleur, sa taille et sa position. L’alerte utilise les annonces personnelles d’Hypixel.
 
-L’option **Cocoon alert** dans ce même menu affiche une alerte quand Hypixel annonce que tu as mis ton boss Slayer en cocon. Elle utilise la couleur, la taille et la position des alertes de butin.
+L’option **Cocoon alert** se règle dans la catégorie de chaque Slayer. Elle utilise la couleur, la taille et la position des alertes de butin. Quand la famille du boss ne peut pas être identifiée, le mod utilise le réglage général.
+
+Dans `/asm`, ouvre **General** pour régler le compteur de PV, l’alerte cocon et l’épaisseur du trait pour les six familles en une fois. **Apply to all Slayers** remplace les valeurs de ces trois options dans chaque famille. Tu peux ensuite les personnaliser dans une catégorie.
 
 Active **Compteur de PV** dans la catégorie du Slayer. Choisis **Couleur des PV** pour régler la couleur de ce compteur indépendamment de la cible. Le compteur se met à jour à partir des PV actuels dans le nom flottant du boss et se masque quand cette valeur est absente.
 
@@ -32,7 +34,7 @@ L’anglais est la langue initiale. **Language** dans `/asm` permet de choisir *
 
 Installe un **JDK 25** et **Python 3.9 ou ultérieur**. Place les outils Java dans le `PATH` ou définis `JAVA_HOME` sur le dossier du JDK.
 
-Depuis ce dossier, lance `python build.py` (ou `py -3 build.py` sur Windows). Le premier lancement vérifie et télécharge les dépendances de compilation dans `build/dependencies`. Le résultat se trouve dans `build/all-slayer-mod-0.3.7.jar`.
+Depuis ce dossier, lance `python build.py` (ou `py -3 build.py` sur Windows). Le premier lancement vérifie et télécharge les dépendances de compilation dans `build/dependencies`. Le résultat se trouve dans `build/all-slayer-mod-0.3.8.jar`.
 
 - `src/main/java` contient le code du mod.
 - `src/main/resources` contient les métadonnées Fabric, la configuration des mixins et la texture unie utilisée pour la coloration.

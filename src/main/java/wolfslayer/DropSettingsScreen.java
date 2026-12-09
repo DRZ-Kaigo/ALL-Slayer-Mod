@@ -20,7 +20,6 @@ final class DropSettingsScreen extends Screen {
     private float scale = DropAlerts.preference().scale();
     private float x = DropAlerts.preference().x();
     private float y = DropAlerts.preference().y();
-    private boolean cocoon = DropAlerts.preference().cocoon();
     private String error = "";
 
     DropSettingsScreen(Screen parent, Slayer family) {
@@ -50,10 +49,6 @@ final class DropSettingsScreen extends Screen {
             minecraft.gui.setScreen(new DropListScreen(this, family, drops, categories))).bounds(left, 110, w, 20).build());
         addRenderableWidget(Button.builder(Component.literal(I18n.t("loot.move")), ignored -> editPosition())
             .bounds(left, 136, w, 20).build());
-        addRenderableWidget(Button.builder(cocoonLabel(), button -> {
-            cocoon = !cocoon;
-            button.setMessage(cocoonLabel());
-        }).bounds(left, 162, w, 20).build());
         addRenderableWidget(Button.builder(Component.literal(I18n.t("action.save")), ignored -> save())
             .bounds(width / 2 - 104, height - 31, 100, 20).build());
         addRenderableWidget(Button.builder(Component.literal(I18n.t("action.cancel")), ignored -> onClose())
@@ -71,17 +66,14 @@ final class DropSettingsScreen extends Screen {
         return Component.literal(I18n.t("loot.size") + Math.round(scale * 100) + " %");
     }
 
-    private Component cocoonLabel() {
-        return Component.literal(I18n.t("cocoon.toggle") + " · " + I18n.t(cocoon ? "toggle.on" : "toggle.off"));
-    }
-
     private DropAlerts.Preference draft() {
         int color = Settings.parseColor(hex);
         if (color == 0) {
             error = I18n.t("loot.invalid");
             return null;
         }
-        return new DropAlerts.Preference(text.strip(), color, scale, x, y, drops, categories, cocoon);
+        return new DropAlerts.Preference(text.strip(), color, scale, x, y, drops, categories,
+            DropAlerts.preference().cocoon());
     }
 
     private void editPosition() {
@@ -89,7 +81,8 @@ final class DropSettingsScreen extends Screen {
         if (style == null) return;
         minecraft.gui.setScreen(new OverlayPositionScreen(this, I18n.t("loot.position"), x, y,
             (graphics, client, px, py, w, h) -> DropAlerts.drawText(graphics, client,
-                new DropAlerts.Preference(style.text(), style.color(), style.scale(), px, py, drops, categories, cocoon),
+                new DropAlerts.Preference(style.text(), style.color(), style.scale(), px, py, drops, categories,
+                    style.cocoon()),
                 "Overflux Capacitor", w, h),
             (px, py) -> { x = px; y = py; }));
     }
