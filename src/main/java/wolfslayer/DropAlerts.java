@@ -3,10 +3,13 @@ package wolfslayer;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.Collections;
+import java.util.EnumSet;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Properties;
+import java.util.Set;
 import java.util.regex.Pattern;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.ChatFormatting;
@@ -25,16 +28,38 @@ public final class DropAlerts {
             + "(?:\\(((?:[^()]|\\([^()]*\\))+)\\)|(.+?)(?=\\s+\\((?:[+✯]|RNGesus Meter Reward)|$))",
         Pattern.CASE_INSENSITIVE);
     private static final Pattern QUANTITY = Pattern.compile("(?i)^\\d+\\s*x\\s+");
-    private static final String[] PRESETS = {
-        "Warden Heart", "Shard of the Shredded", "Scythe Blade", "Smite VII", "Severed Hand",
-        "Digested Mosquito", "Tarantula Talisman", "Fly Swatter", "Bane of Arthropods VII", "Wasp's Nest",
-        "Overflux Capacitor", "Red Claw Egg", "Couture Rune I", "Grizzly Salmon", "Furball",
-        "Judgement Core", "Pocket Espresso Machine", "Null Atom", "Ender Artifact Upgrade", "Etherwarp Merger",
-        "High Class Archfiend Dice", "Apex Dragon Horn", "Duplex I", "Fatal Tempo I",
-        "Unfanged Vampire Part", "The One IV", "McGrubber's Burger", "Scavenged Emerald Hammer"
-    };
+    private static final Map<Slayer, List<String>> PRESETS = Map.of(
+        Slayer.ZOMBIE, List.of("Beheaded Horror", "Enchanted Book (Smite VI)", "Festering Maggot", "Foul Flesh",
+            "Matcha Dye", "Paragon Shard", "Pestilence Rune", "Revenant Catalyst", "Revenant Flesh",
+            "Revenant Shard", "Revenant Viscera", "Scythe Blade", "Severed Hand", "Shard of the Shredded",
+            "Shredded Sinew", "Snake Rune", "Undead Catalyst", "Warden Heart"),
+        Slayer.SPIDER, List.of("Bite Rune", "Brick Red Dye", "Darkness Within Rune", "Digested Mosquito",
+            "Enchanted Book (Bane of Arthropods VI)", "Ensnared Snail", "Fly Swatter", "Paragon Shard",
+            "Primordial Eye", "Primordial Shard", "Shriveled Wasp", "Spider Catalyst", "Tarantula Catalyst",
+            "Tarantula Silk", "Tarantula Talisman", "Tarantula Web", "Toxic Arrow Poison", "Vial of Venom"),
+        Slayer.WOLF, List.of("Bowl of Fresh Air", "Celeste Dye", "Couture Rune", "Enchanted Book (Butcher VI)",
+            "Enchanted Book (Critical VI)", "Ever Regenerating Heart", "Furball", "Golden Tooth",
+            "Grizzly Salmon", "Hamster Wheel", "Nature Spirit", "Overflux Capacitor", "Packmaster Shard",
+            "Paragon Shard", "Plasma Nucleus", "Pointy Eye", "Red Claw Egg", "Slayen't Ring",
+            "Soul of the Omega", "Spirit Rune", "Wolf Tooth"),
+        Slayer.ENDERMAN, List.of("Byzantium Dye", "Enchant Rune", "Enchanted Book (Big Brain III)",
+            "Enchanted Book (Mana Steal I)", "Enchanted Book (Smarty Pants I)", "End Rune", "End Stone Idol",
+            "Endersnake Rune", "Etherwarp Merger", "Exceedingly Rare Ender Artifact Upgrade",
+            "Handy Blood Chalice", "Hazmat Enderman", "Judgement Core", "Null Atom", "Null Sphere",
+            "Paragon Shard", "Pocket Espresso Machine", "Sinful Dice", "Summoning Eye", "Transmission Tuner",
+            "Twilight Arrow Poison", "Void Conqueror Enderman Skin"),
+        Slayer.BLAZE, List.of("Archfiend Dice", "Bundle of Magma Arrows", "Derelict Ashe", "Enchanted Blaze Powder",
+            "Enchanted Book (Duplex I)", "Enchanted Book (Sharpness VII)", "Enchanted Book (Smoldering VI)",
+            "Fiery Burst Rune", "Fine Opal Gemstone", "Flame Dye", "Gabagool Distillate", "High Class Archfiend Dice",
+            "Inferno Demonlord Shard", "Kelvin Inverter", "Lavatears Rune", "Mana Disintegrator", "Paragon Shard",
+            "Scorched Books", "Scorched Power Crystal", "Subzero Inverter", "Wilson's Engineering Plans",
+            "Wisp's Ice-Flavored Water I Splash Potion"),
+        Slayer.VAMPIRE, List.of("Bubba Blister", "Coven Seal", "Enchanted Book Bundle (Quantum III)",
+            "Enchanted Book Bundle (The One)", "Fang-tastic Chocolate Chip", "Guardian Lucky Block",
+            "McGrubber's Burger", "Sangria Dye", "Soultwist Rune", "Unfanged Vampire Part"));
 
-    record Preference(String text, int color, float scale, float x, float y, Map<String, Boolean> drops) {}
+    record Preference(String text, int color, float scale, float x, float y, Map<String, Boolean> drops,
+                      Map<String, Set<Slayer>> categories) {}
     private record Alert(ClientLevel world, String item, long expires) {}
     private static Preference preference = load();
     private static Alert alert;
@@ -47,6 +72,13 @@ public final class DropAlerts {
 
     static String itemKey(String item) {
         return item.strip().toLowerCase(Locale.ROOT);
+    }
+
+    static String alertKey(String item) {
+        return itemKey(item)
+            .replaceFirst("^enchanted book(?: bundle)? \\((.+)\\)$", "$1")
+            .replaceFirst("^(.*(?: rune|the one)) [ivxlc]+$", "$1")
+            .replaceFirst("^exceedingly rare ender artifact upgrade$", "ender artifact upgrade");
     }
 
     static String dropFromChat(String message) {
@@ -64,7 +96,7 @@ public final class DropAlerts {
         if (!host.equals("hypixel.net") && !host.endsWith(".hypixel.net")) return;
         String item = dropFromChat(message);
         if (item != null && preference.drops().entrySet().stream()
-                .anyMatch(drop -> drop.getValue() && itemKey(drop.getKey()).equals(itemKey(item)))) {
+                .anyMatch(drop -> drop.getValue() && alertKey(drop.getKey()).equals(alertKey(item)))) {
             alert = new Alert(client.level, item, System.nanoTime() + 4_000_000_000L);
         }
     }
@@ -110,26 +142,46 @@ public final class DropAlerts {
         int index = 0;
         for (var entry : next.drops().entrySet()) {
             data.setProperty("drop." + index, entry.getKey());
+            Set<Slayer> categories = next.categories().get(entry.getKey());
+            if (categories != null) {
+                data.setProperty("category." + index, String.join(",", categories.stream().map(Slayer::key).toList()));
+            }
             data.setProperty("enabled." + index++, entry.getValue().toString());
         }
         Settings.write(FILE, data);
         preference = new Preference(next.text(), next.color(), next.scale(), next.x(), next.y(),
-            Collections.unmodifiableMap(new LinkedHashMap<>(next.drops())));
+            Collections.unmodifiableMap(new LinkedHashMap<>(next.drops())), Map.copyOf(next.categories()));
     }
 
     private static Preference load() {
         var data = Settings.read(FILE);
         var drops = new LinkedHashMap<String, Boolean>();
-        for (String item : PRESETS) drops.put(item, false);
+        var categories = new LinkedHashMap<String, Set<Slayer>>();
+        for (Slayer family : Slayer.values()) {
+            for (String item : PRESETS.get(family)) {
+                drops.put(item, false);
+                categories.computeIfAbsent(item, ignored -> EnumSet.noneOf(Slayer.class)).add(family);
+            }
+        }
         for (int i = 0; data.containsKey("drop." + i); i++) {
             String item = data.getProperty("drop." + i).strip();
-            if (!item.isEmpty()) drops.put(item, Boolean.parseBoolean(data.getProperty("enabled." + i)));
+            if (item.isEmpty()) continue;
+            String matchingPreset = drops.keySet().stream().filter(name -> alertKey(name).equals(alertKey(item)))
+                .findFirst().orElse(item);
+            drops.put(matchingPreset, Boolean.parseBoolean(data.getProperty("enabled." + i)));
+            List<String> savedCategories = List.of(data.getProperty("category." + i, "").split(","));
+            for (Slayer family : Slayer.values()) {
+                if (savedCategories.contains(family.key())) {
+                    categories.computeIfAbsent(matchingPreset, ignored -> EnumSet.noneOf(Slayer.class)).add(family);
+                }
+            }
         }
+        categories.replaceAll((item, families) -> Set.copyOf(families));
         String text = data.getProperty("text", DEFAULT_TEXT);
         int color = Settings.parseColor(data.getProperty("color", ""));
         return new Preference(text.isBlank() ? DEFAULT_TEXT : text, color == 0 ? 0xFFFFD889 : color,
             number(data, "scale", 2f, MIN_SCALE, MAX_SCALE), number(data, "x", 0.5f, 0, 1),
-            number(data, "y", 0.35f, 0, 1), Collections.unmodifiableMap(drops));
+            number(data, "y", 0.35f, 0, 1), Collections.unmodifiableMap(drops), Map.copyOf(categories));
     }
 
     static float number(Properties data, String key, float fallback, float min, float max) {

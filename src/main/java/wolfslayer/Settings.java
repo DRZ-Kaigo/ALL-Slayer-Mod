@@ -26,7 +26,7 @@ final class Settings {
         GHOST("ghost", "Trajectoire du fantôme", "Utilise la proximité du fantôme pour estimer quel loup est possédé."),
         TELEPORT("teleport", "Téléportation d’Explosive", "Utilise les déplacements brusques du loup Explosive."),
         VOLLEY("volley", "Rafale du Ranger", "Utilise les tirs rapides attribuables au loup Ranger."),
-        HEALTH("health", "Compteur de PV", "Affiche les points de vie du boss lorsqu’ils figurent dans son nom flottant."),
+        HEALTH("health", "Compteur de PV", "Affiche les points de vie (HP) du boss depuis son nom flottant."),
         MECHANICS("mechanics", "Indices de mécanique", "Affiche les indices propres au boss suivi.");
 
         final String key;

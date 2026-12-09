@@ -18,7 +18,9 @@ import wolfslayer.Settings.Feature;
 
 public final class SlayerTracker {
     private static final Pattern FORMATTING = Pattern.compile("(?i)§[0-9A-FK-ORX]");
-    private static final Pattern HEALTH = Pattern.compile("([0-9][0-9.,]*[kKmMbB]?)\\s*[❤♥]");
+    private static final String AMOUNT = "[0-9]+(?:[.,][0-9]+)*[kKmMbBtT]?";
+    private static final Pattern HEALTH = Pattern.compile(
+        "(" + AMOUNT + ")(?:\\s*/\\s*" + AMOUNT + ")?\\s*[❤♥]");
     private static final EnumMap<Slayer, UUID> attacked = new EnumMap<>(Slayer.class);
     private static ClientLevel world;
     private static boolean hypixel;

@@ -20,15 +20,17 @@ final class ColorScreen extends Screen {
 
     private final Screen parent;
     private final Slayer family;
+    private final boolean health;
     private String draft;
     private String error = "";
     private Button saveButton;
 
-    ColorScreen(Screen parent, Slayer family) {
-        super(Component.literal(family.title + " · Couleur de la cible"));
+    ColorScreen(Screen parent, Slayer family, boolean health) {
+        super(Component.literal(family.title + (health ? " · Couleur des PV" : " · Couleur de la cible")));
         this.parent = parent;
         this.family = family;
-        draft = Settings.hexColor(Settings.highlightColor(family));
+        this.health = health;
+        draft = Settings.hexColor(health ? HealthOverlay.color(family) : Settings.highlightColor(family));
     }
 
     @Override
@@ -65,11 +67,12 @@ final class ColorScreen extends Screen {
         int color = Settings.parseColor(draft);
         if (color == 0) return;
         try {
-            Settings.setHighlightColor(family, color);
+            if (health) HealthOverlay.setColor(family, color);
+            else Settings.setHighlightColor(family, color);
             onClose();
         } catch (IOException | SecurityException ex) {
             error = "Impossible d’enregistrer la couleur.";
-            LoggerFactory.getLogger("WolfSlayerPossession").warn("Could not save highlight color", ex);
+            LoggerFactory.getLogger("All-Slayer-Mod").warn("Could not save overlay color", ex);
         }
     }
 

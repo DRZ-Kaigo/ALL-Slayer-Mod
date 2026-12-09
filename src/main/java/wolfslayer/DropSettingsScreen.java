@@ -2,6 +2,7 @@ package wolfslayer;
 
 import java.io.IOException;
 import java.util.LinkedHashMap;
+import java.util.Set;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractSliderButton;
 import net.minecraft.client.gui.components.Button;
@@ -11,7 +12,9 @@ import net.minecraft.network.chat.Component;
 
 final class DropSettingsScreen extends Screen {
     private final Screen parent;
+    private final Slayer family;
     private final LinkedHashMap<String, Boolean> drops = new LinkedHashMap<>(DropAlerts.preference().drops());
+    private final LinkedHashMap<String, Set<Slayer>> categories = new LinkedHashMap<>(DropAlerts.preference().categories());
     private String text = DropAlerts.preference().text();
     private String hex = Settings.hexColor(DropAlerts.preference().color());
     private float scale = DropAlerts.preference().scale();
@@ -19,9 +22,10 @@ final class DropSettingsScreen extends Screen {
     private float y = DropAlerts.preference().y();
     private String error = "";
 
-    DropSettingsScreen(Screen parent) {
+    DropSettingsScreen(Screen parent, Slayer family) {
         super(Component.literal("Alertes de butin"));
         this.parent = parent;
+        this.family = family;
     }
 
     @Override
@@ -40,7 +44,7 @@ final class DropSettingsScreen extends Screen {
             }
         });
         addRenderableWidget(Button.builder(Component.literal("Choisir les drops"), ignored ->
-            minecraft.gui.setScreen(new DropListScreen(this, drops))).bounds(left, 110, w, 20).build());
+            minecraft.gui.setScreen(new DropListScreen(this, family, drops, categories))).bounds(left, 110, w, 20).build());
         addRenderableWidget(Button.builder(Component.literal("Déplacer l’alerte"), ignored -> editPosition())
             .bounds(left, 136, w, 20).build());
         addRenderableWidget(Button.builder(Component.literal("Enregistrer"), ignored -> save())
@@ -66,7 +70,7 @@ final class DropSettingsScreen extends Screen {
             error = "Entre un texte et une couleur hexadécimale valide.";
             return null;
         }
-        return new DropAlerts.Preference(text.strip(), color, scale, x, y, drops);
+        return new DropAlerts.Preference(text.strip(), color, scale, x, y, drops, categories);
     }
 
     private void editPosition() {
@@ -74,7 +78,7 @@ final class DropSettingsScreen extends Screen {
         if (style == null) return;
         minecraft.gui.setScreen(new OverlayPositionScreen(this, "Position de l’alerte", x, y,
             (graphics, client, px, py, w, h) -> DropAlerts.drawText(graphics, client,
-                new DropAlerts.Preference(style.text(), style.color(), style.scale(), px, py, drops),
+                new DropAlerts.Preference(style.text(), style.color(), style.scale(), px, py, drops, categories),
                 "Overflux Capacitor", w, h),
             (px, py) -> { x = px; y = py; }));
     }
