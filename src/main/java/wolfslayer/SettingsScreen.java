@@ -32,7 +32,7 @@ final class SettingsScreen extends Screen {
         int layoutWidth = columns * buttonWidth + (columns - 1) * 8;
         int left = (width - layoutWidth) / 2;
         Feature[] features = Feature.values();
-        int rows = (features.length + 2 + columns - 1) / columns;
+        int rows = (features.length + 3 + columns - 1) / columns;
         int spacing = Math.max(19, Math.min(24, (height - 76) / rows));
         for (int i = 0; i < features.length; i++) {
             Feature feature = features[i];
@@ -52,6 +52,12 @@ final class SettingsScreen extends Screen {
         thicknessSlider = addRenderableWidget(createThicknessSlider(
             left + sliderIndex % columns * (buttonWidth + 8),
             36 + sliderIndex / columns * spacing, buttonWidth));
+        int whitelistIndex = sliderIndex + 1;
+        addRenderableWidget(Button.builder(Component.literal("Liste blanche"),
+                ignored -> minecraft.gui.setScreen(new WhitelistScreen(this)))
+            .bounds(left + whitelistIndex % columns * (buttonWidth + 8),
+                36 + whitelistIndex / columns * spacing, buttonWidth, 18)
+            .build());
         addRenderableWidget(Button.builder(Component.translatable("gui.done"), ignored -> onClose())
             .bounds((width - 120) / 2, height - 33, 120, 20).build());
         refresh();

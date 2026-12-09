@@ -66,6 +66,11 @@ public final class Tracker {
 
     private Tracker() {}
 
+    static void whitelistChanged() {
+        stopFight();
+        retryAfter = tick;
+    }
+
     public static String hudText() {
         return Settings.enabled(Feature.TRACKING) && Settings.enabled(Feature.HUD) ? hudText : "";
     }
@@ -270,7 +275,7 @@ public final class Tracker {
             if (owner != null && !slayer) ownerTags.add(new BossOwnership.Tag(owner, label.position()));
         }
 
-        Label ownedBoss = selectOwnedBoss(bossLabels, ownerTags);
+        Label ownedBoss = selectOwnedBoss(bossLabels, ownerTags, player.position());
         boolean bossVisible = ownedBoss != null;
         if (!bossVisible && lastOwnedBoss != null && tick - lastOwnedBossTick <= 60
                 && !rivals.containsKey(lastOwnedBoss.id())) {
@@ -307,10 +312,13 @@ public final class Tracker {
             || text.contains("Inferno Demonlord") || text.contains("Riftstalker Bloodfiend");
     }
 
-    private static Label selectOwnedBoss(List<Label> labels, List<BossOwnership.Tag> ownerTags) {
+    private static Label selectOwnedBoss(List<Label> labels, List<BossOwnership.Tag> ownerTags, Vec3 player) {
         List<BossOwnership.Boss> models = labels.stream().map(label ->
             new BossOwnership.Boss(label.id(), label.position(), BossOwnership.playerName(label.text()))).toList();
         List<Label> confirmed = new ArrayList<>();
+        Label nearbyAllowedBoss = null;
+        Label retainedAllowedBoss = null;
+        double closest = Double.POSITIVE_INFINITY;
         Label retained = null;
         for (int i = 0; i < labels.size(); i++) {
             Label label = labels.get(i);
@@ -324,6 +332,16 @@ public final class Tracker {
                 retained = label;
             } else {
                 rivals.put(label.id(), new NearbyBoss(label.position(), tick));
+                if (packmaster && Settings.isWhitelisted(owner)) {
+                    if (lastOwnedBoss != null && lastOwnedBoss.id().equals(label.id())) {
+                        retainedAllowedBoss = label;
+                    }
+                    double distance = player.distanceToSqr(label.position());
+                    if (distance < closest) {
+                        closest = distance;
+                        nearbyAllowedBoss = label;
+                    }
+                }
             }
         }
         rivals.values().removeIf(rival -> tick - rival.seenTick() > 60);
@@ -333,7 +351,11 @@ public final class Tracker {
                 if (lastOwnedBoss.id().equals(label.id())) return label;
             }
         }
-        return confirmed.isEmpty() ? retained : null;
+        if (!confirmed.isEmpty()) return null;
+        Label selected = retainedAllowedBoss != null ? retainedAllowedBoss : retained;
+        if (selected == null) selected = nearbyAllowedBoss;
+        if (selected != null) rivals.remove(selected.id());
+        return selected;
     }
 
     private static Map<String, Pup> selectPups(Label boss, boolean bossVisible,

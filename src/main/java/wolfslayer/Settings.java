@@ -6,6 +6,8 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.EnumMap;
+import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Properties;
@@ -35,16 +37,19 @@ final class Settings {
         }
     }
 
-    private record Preferences(Map<Feature, Boolean> features, int color, int lineThickness) {}
+    private record Preferences(Map<Feature, Boolean> features, int color, int lineThickness,
+                               List<String> whitelistedPlayers) {}
 
     static final int MIN_LINE_THICKNESS = 1;
     static final int MAX_LINE_THICKNESS = 10;
 
     private static final String COLOR_KEY = "highlight_color";
     private static final String THICKNESS_KEY = "line_thickness";
+    private static final String WHITELIST_KEY = "whitelisted_players";
     private static final int DEFAULT_LINE_THICKNESS = 2;
     private static final int DEFAULT_COLOR = 0xFFFFD75E;
     private static final Pattern RGB = Pattern.compile("#?([0-9a-fA-F]{6})");
+    private static final Pattern PLAYER_NAME = Pattern.compile("[a-zA-Z0-9_]{1,16}");
     private static final Path FILE = FabricLoader.getInstance().getConfigDir()
         .resolve("wolf-slayer-possession.properties");
     private static volatile Preferences preferences = load();
@@ -63,6 +68,34 @@ final class Settings {
         return preferences.lineThickness();
     }
 
+    static List<String> whitelistedPlayers() {
+        return preferences.whitelistedPlayers();
+    }
+
+    static boolean isWhitelisted(String name) {
+        return name != null && whitelistedPlayers().contains(name.toLowerCase(Locale.ROOT));
+    }
+
+    static List<String> parseWhitelist(String text) {
+        var players = new LinkedHashSet<String>();
+        for (String name : text.strip().split("[,\\s]+")) {
+            if (name.isEmpty()) continue;
+            if (!PLAYER_NAME.matcher(name).matches()) {
+                throw new IllegalArgumentException("Invalid Minecraft username");
+            }
+            players.add(name.toLowerCase(Locale.ROOT));
+        }
+        return List.copyOf(players);
+    }
+
+    static synchronized void setWhitelist(String text) throws IOException {
+        var players = parseWhitelist(text);
+        if (!players.equals(whitelistedPlayers())) {
+            save(new Preferences(preferences.features(), preferences.color(), preferences.lineThickness(), players));
+            Tracker.whitelistChanged();
+        }
+    }
+
     static String hexColor(int color) {
         return String.format(Locale.ROOT, "#%06X", color & 0xFFFFFF);
     }
@@ -75,17 +108,18 @@ final class Settings {
     static synchronized void toggle(Feature feature) throws IOException {
         var next = new EnumMap<Feature, Boolean>(preferences.features());
         next.put(feature, !next.get(feature));
-        save(new Preferences(next, preferences.color(), preferences.lineThickness()));
+        save(new Preferences(next, preferences.color(), preferences.lineThickness(), whitelistedPlayers()));
     }
 
     static synchronized void setHighlightColor(int color) throws IOException {
-        save(new Preferences(preferences.features(), 0xFF000000 | color, preferences.lineThickness()));
+        save(new Preferences(preferences.features(), 0xFF000000 | color, preferences.lineThickness(),
+            whitelistedPlayers()));
     }
 
     static synchronized void setLineThickness(int thickness) throws IOException {
         int value = Math.clamp(thickness, MIN_LINE_THICKNESS, MAX_LINE_THICKNESS);
         if (value != preferences.lineThickness()) {
-            save(new Preferences(preferences.features(), preferences.color(), value));
+            save(new Preferences(preferences.features(), preferences.color(), value, whitelistedPlayers()));
         }
     }
 
@@ -94,6 +128,7 @@ final class Settings {
         next.features().forEach((key, value) -> data.setProperty(key.key, value.toString()));
         data.setProperty(COLOR_KEY, hexColor(next.color()));
         data.setProperty(THICKNESS_KEY, Integer.toString(next.lineThickness()));
+        data.setProperty(WHITELIST_KEY, String.join(",", next.whitelistedPlayers()));
         Files.createDirectories(FILE.getParent());
         Path temporary = Files.createTempFile(FILE.getParent(), "wolf-slayer-possession-", ".tmp");
         try {
@@ -133,6 +168,13 @@ final class Settings {
         } catch (NumberFormatException ignored) {
             // Missing or malformed values use the original two-unit line.
         }
-        return new Preferences(result, color == 0 ? DEFAULT_COLOR : color, thickness);
+        List<String> players;
+        try {
+            players = parseWhitelist(data.getProperty(WHITELIST_KEY, ""));
+        } catch (IllegalArgumentException error) {
+            LoggerFactory.getLogger("WolfSlayerPossession").warn("Invalid player whitelist", error);
+            players = List.of();
+        }
+        return new Preferences(result, color == 0 ? DEFAULT_COLOR : color, thickness, players);
     }
 }
