@@ -83,7 +83,7 @@ def build():
         classpath = os.pathsep.join(str(path) for path in pool.map(lambda args: download(*args), dependencies))
 
     mod = json.loads((RESOURCES / "fabric.mod.json").read_text(encoding="utf-8"))
-    output = BUILD / f"wolf-slayer-possession-{mod['version']}.jar"
+    output = BUILD / f"all-slayer-mod-{mod['version']}.jar"
     with tempfile.TemporaryDirectory(prefix="classes-", dir=BUILD) as directory:
         classes = Path(directory)
         shutil.copytree(RESOURCES, classes, dirs_exist_ok=True)

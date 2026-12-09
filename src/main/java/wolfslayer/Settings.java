@@ -11,20 +11,23 @@ import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Properties;
+import java.util.Set;
 import java.util.regex.Pattern;
 import net.fabricmc.loader.api.FabricLoader;
 import org.slf4j.LoggerFactory;
 
 final class Settings {
     enum Feature {
-        TRACKING("tracking", "Détection du boss", "Active ou coupe le suivi de ton Wolf Slayer T5."),
-        HUD("hud", "Texte en haut de l’écran", "Affiche l’état du combat et le nom du loup probable."),
+        TRACKING("tracking", "Détection du boss", "Active ou coupe le suivi de cette famille de Slayer."),
+        HUD("hud", "Texte en haut de l’écran", "Affiche les informations du boss suivi."),
         HIGHLIGHT("highlight", "Coloration du loup", "Colore le Packmaster Soul ou, pendant la possession, le loup possédé probable."),
-        DIRECTION("direction", "Ligne vers le boss", "Relie le réticule à ton Packmaster Soul avec la couleur choisie."),
+        DIRECTION("direction", "Ligne vers le boss", "Relie le réticule à la cible avec la couleur choisie."),
         NAME("name", "Indice du nom", "Utilise la mention Possessed lorsqu’elle apparaît sur le loup."),
         GHOST("ghost", "Trajectoire du fantôme", "Utilise la proximité du fantôme pour estimer quel loup est possédé."),
         TELEPORT("teleport", "Téléportation d’Explosive", "Utilise les déplacements brusques du loup Explosive."),
-        VOLLEY("volley", "Rafale du Ranger", "Utilise les tirs rapides attribuables au loup Ranger.");
+        VOLLEY("volley", "Rafale du Ranger", "Utilise les tirs rapides attribuables au loup Ranger."),
+        HEALTH("health", "Santé affichée par le jeu", "Affiche les points de vie lorsqu’ils figurent dans le nom flottant."),
+        MECHANICS("mechanics", "Indices de mécanique", "Affiche les indices propres au boss suivi.");
 
         final String key;
         final String title;
@@ -52,28 +55,72 @@ final class Settings {
     private static final Pattern PLAYER_NAME = Pattern.compile("[a-zA-Z0-9_]{1,16}");
     private static final Path FILE = FabricLoader.getInstance().getConfigDir()
         .resolve("wolf-slayer-possession.properties");
-    private static volatile Preferences preferences = load();
+    private static final Path ROSTER_FILE = FILE.resolveSibling("slayer-players.properties");
+    private static final Map<Slayer, Preferences> profiles = new EnumMap<>(Slayer.class);
+    private static Map<String, Set<Slayer>> roster;
 
     private Settings() {}
 
+    private static synchronized Preferences preferences(Slayer family) {
+        return profiles.computeIfAbsent(family, Settings::load);
+    }
+
+    private static Path file(Slayer family) {
+        return family == Slayer.WOLF ? FILE : FILE.resolveSibling("slayer-" + family.key() + ".properties");
+    }
+
     static boolean enabled(Feature feature) {
-        return preferences.features().get(feature);
+        return enabled(Slayer.WOLF, feature);
+    }
+
+    static boolean enabled(Slayer family, Feature feature) {
+        return preferences(family).features().get(feature);
     }
 
     static int highlightColor() {
-        return preferences.color();
+        return highlightColor(Slayer.WOLF);
+    }
+
+    static int highlightColor(Slayer family) {
+        return preferences(family).color();
     }
 
     static int lineThickness() {
-        return preferences.lineThickness();
+        return lineThickness(Slayer.WOLF);
     }
 
-    static Map<String, Boolean> whitelistedPlayers() {
-        return preferences.whitelistedPlayers();
+    static int lineThickness(Slayer family) {
+        return preferences(family).lineThickness();
+    }
+
+    static synchronized Map<String, Set<Slayer>> playerRoster() {
+        if (roster == null) {
+            var result = new LinkedHashMap<String, Set<Slayer>>();
+            if (Files.isRegularFile(ROSTER_FILE)) {
+                Properties data = read(ROSTER_FILE);
+                for (String name : data.getProperty("players", "").split(",")) {
+                    if (normalizePlayerName(name).isEmpty()) continue;
+                    var enabled = java.util.EnumSet.noneOf(Slayer.class);
+                    for (Slayer family : Slayer.values()) {
+                        if (Boolean.parseBoolean(data.getProperty(name + "." + family.key()))) enabled.add(family);
+                    }
+                    result.put(name, Set.copyOf(enabled));
+                }
+            } else {
+                preferences(Slayer.WOLF).whitelistedPlayers().forEach((name, enabled) ->
+                    result.put(name, enabled ? Set.of(Slayer.WOLF) : Set.of()));
+            }
+            roster = Collections.unmodifiableMap(result);
+        }
+        return roster;
     }
 
     static boolean isWhitelisted(String name) {
-        return name != null && Boolean.TRUE.equals(whitelistedPlayers().get(name.toLowerCase(Locale.ROOT)));
+        return isWhitelisted(Slayer.WOLF, name);
+    }
+
+    static boolean isWhitelisted(Slayer family, String name) {
+        return name != null && playerRoster().getOrDefault(name.toLowerCase(Locale.ROOT), Set.of()).contains(family);
     }
 
     static String normalizePlayerName(String name) {
@@ -81,12 +128,19 @@ final class Settings {
         return PLAYER_NAME.matcher(stripped).matches() ? stripped.toLowerCase(Locale.ROOT) : "";
     }
 
-    static synchronized void setWhitelist(Map<String, Boolean> players) throws IOException {
-        if (!players.equals(whitelistedPlayers())) {
-            save(new Preferences(preferences.features(), preferences.color(), preferences.lineThickness(),
-                Collections.unmodifiableMap(new LinkedHashMap<>(players))));
-            Tracker.whitelistChanged();
-        }
+    static synchronized void setPlayerRoster(Map<String, Set<Slayer>> players) throws IOException {
+        if (players.equals(playerRoster())) return;
+        var saved = new LinkedHashMap<String, Set<Slayer>>();
+        var data = new Properties();
+        data.setProperty("players", String.join(",", players.keySet()));
+        players.forEach((name, families) -> {
+            saved.put(name, Set.copyOf(families));
+            families.forEach(family -> data.setProperty(name + "." + family.key(), "true"));
+        });
+        write(ROSTER_FILE, data);
+        roster = Collections.unmodifiableMap(saved);
+        Tracker.whitelistChanged();
+        SlayerTracker.rosterChanged();
     }
 
     static String hexColor(int color) {
@@ -98,31 +152,39 @@ final class Settings {
         return match.matches() ? 0xFF000000 | Integer.parseInt(match.group(1), 16) : 0;
     }
 
-    static synchronized void toggle(Feature feature) throws IOException {
-        var next = new EnumMap<Feature, Boolean>(preferences.features());
+    static synchronized void toggle(Slayer family, Feature feature) throws IOException {
+        Preferences current = preferences(family);
+        var next = new EnumMap<Feature, Boolean>(current.features());
         next.put(feature, !next.get(feature));
-        save(new Preferences(next, preferences.color(), preferences.lineThickness(), whitelistedPlayers()));
+        save(family, new Preferences(next, current.color(), current.lineThickness(), current.whitelistedPlayers()));
     }
 
-    static synchronized void setHighlightColor(int color) throws IOException {
-        save(new Preferences(preferences.features(), 0xFF000000 | color, preferences.lineThickness(),
-            whitelistedPlayers()));
+    static synchronized void setHighlightColor(Slayer family, int color) throws IOException {
+        Preferences current = preferences(family);
+        save(family, new Preferences(current.features(), 0xFF000000 | color, current.lineThickness(),
+            current.whitelistedPlayers()));
     }
 
-    static synchronized void setLineThickness(int thickness) throws IOException {
+    static synchronized void setLineThickness(Slayer family, int thickness) throws IOException {
+        Preferences current = preferences(family);
         int value = Math.clamp(thickness, MIN_LINE_THICKNESS, MAX_LINE_THICKNESS);
-        if (value != preferences.lineThickness()) {
-            save(new Preferences(preferences.features(), preferences.color(), value, whitelistedPlayers()));
+        if (value != current.lineThickness()) {
+            save(family, new Preferences(current.features(), current.color(), value, current.whitelistedPlayers()));
         }
     }
 
-    private static void save(Preferences next) throws IOException {
+    private static void save(Slayer family, Preferences next) throws IOException {
         var data = new Properties();
         next.features().forEach((key, value) -> data.setProperty(key.key, value.toString()));
         data.setProperty(COLOR_KEY, hexColor(next.color()));
         data.setProperty(THICKNESS_KEY, Integer.toString(next.lineThickness()));
         data.setProperty(WHITELIST_KEY, String.join(",", next.whitelistedPlayers().entrySet().stream()
             .map(entry -> entry.getValue() ? entry.getKey() : "-" + entry.getKey()).toList()));
+        write(file(family), data);
+        profiles.put(family, next);
+    }
+
+    private static void write(Path target, Properties data) throws IOException {
         Files.createDirectories(FILE.getParent());
         Path temporary = Files.createTempFile(FILE.getParent(), "wolf-slayer-possession-", ".tmp");
         try {
@@ -130,26 +192,17 @@ final class Settings {
                 data.store(writer, "Wolf Slayer Possession");
             }
             try {
-                Files.move(temporary, FILE, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+                Files.move(temporary, target, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
             } catch (AtomicMoveNotSupportedException ignored) {
-                Files.move(temporary, FILE, StandardCopyOption.REPLACE_EXISTING);
+                Files.move(temporary, target, StandardCopyOption.REPLACE_EXISTING);
             }
-            preferences = next;
         } finally {
             Files.deleteIfExists(temporary);
         }
     }
 
-    private static Preferences load() {
-        var data = new Properties();
-        if (Files.isRegularFile(FILE)) {
-            try (var reader = Files.newBufferedReader(FILE)) {
-                data.load(reader);
-            } catch (IOException | IllegalArgumentException error) {
-                LoggerFactory.getLogger("WolfSlayerPossession").warn("Could not read settings", error);
-                data.clear();
-            }
-        }
+    private static Preferences load(Slayer family) {
+        var data = read(file(family));
         var result = new EnumMap<Feature, Boolean>(Feature.class);
         for (Feature feature : Feature.values()) {
             result.put(feature, !"false".equalsIgnoreCase(data.getProperty(feature.key, "").strip()));
@@ -170,5 +223,18 @@ final class Settings {
         }
         return new Preferences(result, color == 0 ? DEFAULT_COLOR : color, thickness,
             Collections.unmodifiableMap(players));
+    }
+
+    private static Properties read(Path source) {
+        var data = new Properties();
+        if (Files.isRegularFile(source)) {
+            try (var reader = Files.newBufferedReader(source)) {
+                data.load(reader);
+            } catch (IOException | IllegalArgumentException error) {
+                LoggerFactory.getLogger("WolfSlayerPossession").warn("Could not read settings", error);
+                data.clear();
+            }
+        }
+        return data;
     }
 }

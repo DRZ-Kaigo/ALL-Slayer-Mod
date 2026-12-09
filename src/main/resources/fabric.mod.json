@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
   "id": "wolf_slayer_possession",
-  "version": "0.2.7",
-  "name": "Wolf Slayer Possession",
-  "description": "Experimental local hints for the Packmaster Soul fight.",
+  "version": "0.3.0",
+  "name": "All-Slayer-Mod",
+  "description": "Client-side boss indicators for the six Hypixel SkyBlock Slayer families.",
   "environment": "client",
   "mixins": [
     "wolf-slayer.mixins.json"

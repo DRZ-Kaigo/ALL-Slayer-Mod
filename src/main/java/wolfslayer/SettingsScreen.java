@@ -2,6 +2,7 @@ package wolfslayer;
 
 import java.io.IOException;
 import java.util.EnumMap;
+import java.util.List;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractSliderButton;
 import net.minecraft.client.gui.components.Button;
@@ -13,38 +14,44 @@ import wolfslayer.Settings.Feature;
 
 final class SettingsScreen extends Screen {
     private final Screen parent;
+    private final Slayer family;
     private final EnumMap<Feature, Button> buttons = new EnumMap<>(Feature.class);
     private Button colorButton;
     private AbstractSliderButton thicknessSlider;
-    private int lineThickness = Settings.lineThickness();
+    private int lineThickness;
     private String saveError = "";
 
-    SettingsScreen(Screen parent) {
-        super(Component.literal("Wolf Slayer Possession"));
+    SettingsScreen(Screen parent, Slayer family) {
+        super(Component.literal("Slayer · " + family.title));
         this.parent = parent;
+        this.family = family;
+        lineThickness = Settings.lineThickness(family);
     }
 
     @Override
     protected void init() {
         buttons.clear();
-        int columns = width >= 390 || height < 280 ? 2 : 1;
+        int columns = width >= 390 || height < 335 ? 2 : 1;
         int buttonWidth = Math.min(232, (width - 24 - (columns - 1) * 8) / columns);
         int layoutWidth = columns * buttonWidth + (columns - 1) * 8;
         int left = (width - layoutWidth) / 2;
-        Feature[] features = Feature.values();
-        int rows = (features.length + 3 + columns - 1) / columns;
+        List<Feature> features = family == Slayer.WOLF
+            ? List.of(Feature.TRACKING, Feature.HUD, Feature.HIGHLIGHT, Feature.DIRECTION,
+                Feature.NAME, Feature.GHOST, Feature.TELEPORT, Feature.VOLLEY, Feature.HEALTH, Feature.MECHANICS)
+            : List.of(Feature.TRACKING, Feature.HUD, Feature.DIRECTION, Feature.HEALTH, Feature.MECHANICS);
+        int rows = (features.size() + 3 + columns - 1) / columns;
         int spacing = Math.max(19, Math.min(24, (height - 76) / rows));
-        for (int i = 0; i < features.length; i++) {
-            Feature feature = features[i];
+        for (int i = 0; i < features.size(); i++) {
+            Feature feature = features.get(i);
             Button button = Button.builder(label(feature), ignored -> change(feature))
                 .bounds(left + i % columns * (buttonWidth + 8), 36 + i / columns * spacing, buttonWidth, 18)
                 .build();
             button.setTooltip(Tooltip.create(Component.literal(feature.help)));
             buttons.put(feature, addRenderableWidget(button));
         }
-        int colorIndex = features.length;
+        int colorIndex = features.size();
         colorButton = addRenderableWidget(Button.builder(Component.empty(),
-                ignored -> minecraft.gui.setScreen(new ColorScreen(this)))
+                ignored -> minecraft.gui.setScreen(new ColorScreen(this, family)))
             .bounds(left + colorIndex % columns * (buttonWidth + 8),
                 36 + colorIndex / columns * spacing, buttonWidth, 18)
             .build());
@@ -53,8 +60,8 @@ final class SettingsScreen extends Screen {
             left + sliderIndex % columns * (buttonWidth + 8),
             36 + sliderIndex / columns * spacing, buttonWidth));
         int whitelistIndex = sliderIndex + 1;
-        addRenderableWidget(Button.builder(Component.literal("Liste blanche"),
-                ignored -> minecraft.gui.setScreen(new WhitelistScreen(this)))
+        addRenderableWidget(Button.builder(Component.literal("Liste des joueurs"),
+                ignored -> minecraft.gui.setScreen(new WhitelistScreen(this, family)))
             .bounds(left + whitelistIndex % columns * (buttonWidth + 8),
                 36 + whitelistIndex / columns * spacing, buttonWidth, 18)
             .build());
@@ -89,8 +96,9 @@ final class SettingsScreen extends Screen {
 
     private void change(Feature feature) {
         try {
-            Settings.toggle(feature);
-            Tracker.settingsChanged(feature);
+            Settings.toggle(family, feature);
+            if (family == Slayer.WOLF) Tracker.settingsChanged(feature);
+            if (feature == Feature.TRACKING) SlayerTracker.settingsChanged(family);
             saveError = "";
         } catch (IOException | SecurityException error) {
             saveError = "Impossible d’enregistrer la configuration.";
@@ -102,18 +110,18 @@ final class SettingsScreen extends Screen {
     private void refresh() {
         buttons.forEach((feature, button) -> {
             button.setMessage(label(feature));
-            button.active = feature == Feature.TRACKING || Settings.enabled(Feature.TRACKING);
+            button.active = feature == Feature.TRACKING || Settings.enabled(family, Feature.TRACKING);
         });
-        int color = Settings.highlightColor();
+        int color = Settings.highlightColor(family);
         colorButton.setMessage(Component.literal("Couleur : ")
             .append(Component.literal(Settings.hexColor(color)).withColor(color & 0xFFFFFF)));
-        colorButton.active = Settings.enabled(Feature.TRACKING)
-            && (Settings.enabled(Feature.HIGHLIGHT) || Settings.enabled(Feature.DIRECTION));
-        thicknessSlider.active = Settings.enabled(Feature.TRACKING) && Settings.enabled(Feature.DIRECTION);
+        colorButton.active = Settings.enabled(family, Feature.TRACKING);
+        thicknessSlider.active = Settings.enabled(family, Feature.TRACKING) && Settings.enabled(family, Feature.DIRECTION);
     }
 
-    private static Component label(Feature feature) {
-        return Component.literal(feature.title + " : " + (Settings.enabled(feature) ? "Oui" : "Non"));
+    private Component label(Feature feature) {
+        String title = feature == Feature.HIGHLIGHT ? "Coloration du Wolf T5" : feature.title;
+        return Component.literal(title + " : " + (Settings.enabled(family, feature) ? "Oui" : "Non"));
     }
 
     @Override
@@ -128,7 +136,7 @@ final class SettingsScreen extends Screen {
     @Override
     public void onClose() {
         try {
-            Settings.setLineThickness(lineThickness);
+            Settings.setLineThickness(family, lineThickness);
             minecraft.gui.setScreen(parent);
         } catch (IOException | SecurityException error) {
             saveError = "Impossible d’enregistrer l’épaisseur.";

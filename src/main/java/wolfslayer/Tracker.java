@@ -85,7 +85,11 @@ public final class Tracker {
     }
 
     public static String hudText() {
-        return Settings.enabled(Feature.TRACKING) && Settings.enabled(Feature.HUD) ? hudText : "";
+        if (!Settings.enabled(Feature.TRACKING) || !Settings.enabled(Feature.HUD)) return "";
+        if (lastOwnedBoss == null) return hudText;
+        String text = Settings.enabled(Feature.MECHANICS) ? hudText : BOSS;
+        String health = Settings.enabled(Feature.HEALTH) ? SlayerTracker.healthText(lastOwnedBoss.text()) : "";
+        return health.isEmpty() ? text : text + " · " + health + " PV";
     }
 
     public static int highlightColor(Wolf wolf) {
@@ -108,6 +112,14 @@ public final class Tracker {
         return Settings.highlightColor();
     }
 
+    static boolean hasVisibleBoss() {
+        return bossMarker != null && Settings.enabled(Feature.TRACKING);
+    }
+
+    static boolean hasPersonalBoss() {
+        return hasVisibleBoss() && lastOwnedBoss != null && !lastOwnedBoss.id().equals(attackedBoss);
+    }
+
     static void settingsChanged(Feature feature) {
         switch (feature) {
             case TRACKING -> whitelistChanged();
@@ -118,7 +130,7 @@ public final class Tracker {
                 lastShot = -100;
                 positions.clear();
             }
-            case HUD, HIGHLIGHT, DIRECTION -> { }
+            case HUD, HIGHLIGHT, DIRECTION, HEALTH, MECHANICS -> { }
         }
     }
 
@@ -322,10 +334,7 @@ public final class Tracker {
     }
 
     private static boolean isSlayerLabel(String text) {
-        return text.contains(BOSS) || text.contains("Sven Packmaster") || text.contains("Revenant Horror")
-            || text.contains("Atoned Horror") || text.contains("Voidgloom Seraph")
-            || text.contains("Tarantula Broodfather") || text.contains("Conjoined Brood")
-            || text.contains("Inferno Demonlord") || text.contains("Riftstalker Bloodfiend");
+        return Slayer.fromLabel(text) != null;
     }
 
     private static Label selectOwnedBoss(List<Label> labels, List<BossOwnership.Tag> ownerTags) {

@@ -9,11 +9,13 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import wolfslayer.Tracker;
+import wolfslayer.SlayerTracker;
 
 @Mixin(MultiPlayerGameMode.class)
 abstract class AttackMixin {
     @Inject(method = "attack", at = @At("TAIL"))
     private void wolfSlayerAttack(Player player, Entity target, CallbackInfo callback) {
+        SlayerTracker.onAttack(target);
         if (target instanceof Wolf wolf) Tracker.onWolfAttack(wolf);
     }
 }

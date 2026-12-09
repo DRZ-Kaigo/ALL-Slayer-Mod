@@ -1,6 +1,7 @@
 package wolfslayer.mixin;
 
 import wolfslayer.Tracker;
+import wolfslayer.SlayerTracker;
 
 import net.minecraft.client.Minecraft;
 import org.spongepowered.asm.mixin.Mixin;
@@ -13,5 +14,6 @@ abstract class MinecraftMixin {
     @Inject(method = "tick", at = @At("TAIL"))
     private void wolfSlayerTick(CallbackInfo callback) {
         Tracker.update((Minecraft) (Object) this);
+        SlayerTracker.update((Minecraft) (Object) this);
     }
 }

@@ -1,22 +1,24 @@
-# Wolf Slayer Possession
+# All-Slayer-Mod
 
-Mod client expérimental pour le Wolf Slayer T5 de Hypixel SkyBlock. Il identifie le Packmaster Soul du compte connecté et colore le boss ou le loup probablement possédé selon la phase du combat.
+Mod client pour les six familles de Slayer de Hypixel SkyBlock. Il repère les boss dont le propriétaire est identifiable à l’écran et donne des repères par famille. Pour le Packmaster Soul, il conserve la détection du loup possédé.
 
 ## Installation
 
 - Minecraft 26.2, Fabric Loader 0.20.1 ou ultérieur et Java 25.
 - Place le JAR du mod dans le dossier `mods` de ton instance.
-- Avec Mod Menu 20.0.4, ouvre **Mods → Wolf Slayer Possession → Configurer** pour modifier la couleur partagée par la coloration et la ligne vers le boss, ou régler l’épaisseur de la ligne de 1 à 10.
+- Avec Mod Menu 20.0.4, ouvre **Mods → All-Slayer-Mod → Configurer**, puis choisis Zombie, Araignée, Loup, Enderman, Blaze ou Vampire. Chaque écran enregistre ses options, sa couleur et l’épaisseur de son trait indépendamment.
 
-## Liste blanche
+## Liste commune des joueurs
 
-Dans Mod Menu, ouvre **Configurer > Liste blanche**. Ajoute chaque pseudo, coche les joueurs voulus et utilise la croix rouge pour retirer un joueur. Enregistre pour appliquer tes changements. Ton Packmaster Soul est prioritaire. Pour suivre celui d'un joueur de la liste, frappe son boss.
+Ajoute chaque pseudo une seule fois dans **Liste commune des joueurs**. Change de famille avec les flèches et coche le pseudo pour autoriser son suivi pour cette famille. La croix rouge retire le pseudo pour tous les Slayer. Clique sur **Enregistrer** pour appliquer les changements. Les joueurs déjà configurés dans une version précédente gardent leur réglage pour le Loup.
+
+Ton propre boss est prioritaire. Pour suivre le boss d’un autre joueur, sa case doit être cochée pour la famille concernée et tu dois frapper son boss. Le HUD peut afficher les PV lus dans le nom flottant ainsi qu’un rappel de mécanique. Les rappels généraux ne sont pas des alertes de phase en temps réel.
 
 ## Compiler les sources
 
 Installe un **JDK 25** et **Python 3.9 ou ultérieur**. Place les outils Java dans le `PATH` ou définis `JAVA_HOME` sur le dossier du JDK.
 
-Depuis ce dossier, lance `python build.py` (ou `py -3 build.py` sur Windows). Le premier lancement vérifie et télécharge les dépendances de compilation dans `build/dependencies`. Le résultat se trouve dans `build/wolf-slayer-possession-0.2.7.jar`.
+Depuis ce dossier, lance `python build.py` (ou `py -3 build.py` sur Windows). Le premier lancement vérifie et télécharge les dépendances de compilation dans `build/dependencies`. Le résultat se trouve dans `build/all-slayer-mod-0.3.0.jar`.
 
 - `src/main/java` contient le code du mod.
 - `src/main/resources` contient les métadonnées Fabric, la configuration des mixins et la texture unie utilisée pour la coloration.

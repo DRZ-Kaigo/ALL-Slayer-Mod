@@ -12,6 +12,10 @@ public final class BossDirection {
     private BossDirection() {}
 
     public static void draw(GuiGraphicsExtractor graphics, Minecraft client, Vec3 boss, int color) {
+        draw(graphics, client, boss, color, Settings.lineThickness());
+    }
+
+    static void draw(GuiGraphicsExtractor graphics, Minecraft client, Vec3 boss, int color, int thickness) {
         var camera = client.gameRenderer.mainCamera();
         Vec3 direction = boss.subtract(camera.position());
         double depth = direction.dot(new Vec3(camera.forwardVector()));
@@ -29,7 +33,6 @@ public final class BossDirection {
         if (length < 9) return;
         float angle = (float) Math.atan2(end.y(), end.x());
         int lineEnd = (int) Math.round(length);
-        int thickness = Settings.lineThickness();
         int top = -(thickness / 2);
         int bottom = top + thickness;
         var pose = graphics.pose().pushMatrix();

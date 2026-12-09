@@ -19,13 +19,16 @@ final class ColorScreen extends Screen {
     };
 
     private final Screen parent;
-    private String draft = Settings.hexColor(Settings.highlightColor());
+    private final Slayer family;
+    private String draft;
     private String error = "";
     private Button saveButton;
 
-    ColorScreen(Screen parent) {
-        super(Component.literal("Couleur de la cible"));
+    ColorScreen(Screen parent, Slayer family) {
+        super(Component.literal(family.title + " · Couleur de la cible"));
         this.parent = parent;
+        this.family = family;
+        draft = Settings.hexColor(Settings.highlightColor(family));
     }
 
     @Override
@@ -62,7 +65,7 @@ final class ColorScreen extends Screen {
         int color = Settings.parseColor(draft);
         if (color == 0) return;
         try {
-            Settings.setHighlightColor(color);
+            Settings.setHighlightColor(family, color);
             onClose();
         } catch (IOException | SecurityException ex) {
             error = "Impossible d’enregistrer la couleur.";
