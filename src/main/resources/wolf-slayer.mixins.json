@@ -1,0 +1,15 @@
+{
+  "required": true,
+  "package": "wolfslayer.mixin",
+  "client": [
+    "MinecraftMixin",
+    "HudMixin",
+    "ChatMixin",
+    "TextDisplayMixin",
+    "WolfRendererMixin",
+    "WolfRenderStateMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

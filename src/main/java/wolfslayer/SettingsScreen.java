@@ -1,0 +1,92 @@
+package wolfslayer;
+
+import java.io.IOException;
+import java.util.EnumMap;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.Tooltip;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.network.chat.Component;
+import org.slf4j.LoggerFactory;
+import wolfslayer.Settings.Feature;
+
+final class SettingsScreen extends Screen {
+    private final Screen parent;
+    private final EnumMap<Feature, Button> buttons = new EnumMap<>(Feature.class);
+    private Button colorButton;
+    private String saveError = "";
+
+    SettingsScreen(Screen parent) {
+        super(Component.literal("Wolf Slayer Possession"));
+        this.parent = parent;
+    }
+
+    @Override
+    protected void init() {
+        buttons.clear();
+        int columns = width >= 390 || height < 220 ? 2 : 1;
+        int buttonWidth = Math.min(232, (width - 24 - (columns - 1) * 8) / columns);
+        int layoutWidth = columns * buttonWidth + (columns - 1) * 8;
+        int left = (width - layoutWidth) / 2;
+        Feature[] features = Feature.values();
+        int spacing = Math.max(19, Math.min(24, (height - 76) / ((features.length + columns) / columns)));
+        for (int i = 0; i < features.length; i++) {
+            Feature feature = features[i];
+            Button button = Button.builder(label(feature), ignored -> change(feature))
+                .bounds(left + i % columns * (buttonWidth + 8), 36 + i / columns * spacing, buttonWidth, 18)
+                .build();
+            button.setTooltip(Tooltip.create(Component.literal(feature.help)));
+            buttons.put(feature, addRenderableWidget(button));
+        }
+        int colorIndex = features.length;
+        colorButton = addRenderableWidget(Button.builder(Component.empty(),
+                ignored -> minecraft.gui.setScreen(new ColorScreen(this)))
+            .bounds(left + colorIndex % columns * (buttonWidth + 8),
+                36 + colorIndex / columns * spacing, buttonWidth, 18)
+            .build());
+        addRenderableWidget(Button.builder(Component.translatable("gui.done"), ignored -> onClose())
+            .bounds((width - 120) / 2, height - 33, 120, 20).build());
+        refresh();
+    }
+
+    private void change(Feature feature) {
+        try {
+            Settings.toggle(feature);
+            Tracker.settingsChanged(feature);
+            saveError = "";
+        } catch (IOException | SecurityException error) {
+            saveError = "Impossible d’enregistrer la configuration.";
+            LoggerFactory.getLogger("WolfSlayerPossession").warn("Could not save settings", error);
+        }
+        refresh();
+    }
+
+    private void refresh() {
+        buttons.forEach((feature, button) -> {
+            button.setMessage(label(feature));
+            button.active = feature == Feature.TRACKING || Settings.enabled(Feature.TRACKING);
+        });
+        int color = Settings.highlightColor();
+        colorButton.setMessage(Component.literal("Couleur : ")
+            .append(Component.literal(Settings.hexColor(color)).withColor(color & 0xFFFFFF)));
+        colorButton.active = Settings.enabled(Feature.TRACKING) && Settings.enabled(Feature.HIGHLIGHT);
+    }
+
+    private static Component label(Feature feature) {
+        return Component.literal(feature.title + " : " + (Settings.enabled(feature) ? "Oui" : "Non"));
+    }
+
+    @Override
+    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
+        super.extractRenderState(graphics, mouseX, mouseY, delta);
+        graphics.centeredText(font, getTitle(), width / 2, 14, 0xFFFFFFFF);
+        if (!saveError.isEmpty()) {
+            graphics.centeredText(font, saveError, width / 2, height - 49, 0xFFFF7777);
+        }
+    }
+
+    @Override
+    public void onClose() {
+        minecraft.gui.setScreen(parent);
+    }
+}
