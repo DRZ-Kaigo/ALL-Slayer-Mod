@@ -21,6 +21,10 @@ final class SettingsScreen extends Screen {
     private int lineThickness;
     private String saveError = "";
     private boolean categoriesOpen;
+    private boolean sidebar;
+    private int panelLeft;
+    private int panelWidth;
+    private int optionsLeft;
 
     SettingsScreen(Screen parent, Slayer family) {
         super(Component.literal("All-Slayer-Mod"));
@@ -32,28 +36,41 @@ final class SettingsScreen extends Screen {
     @Override
     protected void init() {
         buttons.clear();
+        sidebar = width >= 380 && height >= 236;
+        panelWidth = Math.min(570, width - 24);
+        panelLeft = (width - panelWidth) / 2;
+        optionsLeft = sidebar ? panelLeft + 116 : panelLeft;
+        int optionsWidth = panelWidth - (optionsLeft - panelLeft);
         int menuWidth = Math.min(232, width - 24);
         int menuLeft = (width - menuWidth) / 2;
-        Button categories = addRenderableWidget(Button.builder(
-            Component.literal("Catégorie · " + family.title + (categoriesOpen ? "  ▴" : "  ▾")), ignored -> {
-                categoriesOpen = !categoriesOpen;
-                rebuildWidgets();
-            }).bounds(menuLeft, 33, menuWidth, 20).build());
-        if (categoriesOpen) {
-            addCategories(menuLeft, menuWidth);
-            setInitialFocus(categories);
-            return;
+        if (sidebar) {
+            categoriesOpen = false;
+            addCategories(panelLeft, 104);
+            addRenderableWidget(Button.builder(Component.literal("Liste des joueurs"),
+                ignored -> minecraft.gui.setScreen(new WhitelistScreen(this)))
+                .bounds(panelLeft, 188, 104, 20).build());
+        } else {
+            Button categories = addRenderableWidget(Button.builder(
+                Component.literal("Catégorie · " + family.title + (categoriesOpen ? "  ▴" : "  ▾")), ignored -> {
+                    categoriesOpen = !categoriesOpen;
+                    rebuildWidgets();
+                }).bounds(menuLeft, 33, menuWidth, 20).build());
+            if (categoriesOpen) {
+                addCategories(menuLeft, menuWidth);
+                setInitialFocus(categories);
+                return;
+            }
         }
 
-        int columns = width >= 390 || height < 360 ? 2 : 1;
-        int buttonWidth = Math.min(232, (width - 24 - (columns - 1) * 8) / columns);
+        int columns = sidebar || height < 360 ? 2 : 1;
+        int buttonWidth = Math.min(232, (optionsWidth - (columns - 1) * 8) / columns);
         int layoutWidth = columns * buttonWidth + (columns - 1) * 8;
-        int left = (width - layoutWidth) / 2;
+        int left = optionsLeft + (optionsWidth - layoutWidth) / 2;
         List<Feature> features = family == Slayer.WOLF
             ? List.of(Feature.TRACKING, Feature.HUD, Feature.HIGHLIGHT, Feature.DIRECTION,
                 Feature.NAME, Feature.GHOST, Feature.TELEPORT, Feature.VOLLEY, Feature.HEALTH, Feature.MECHANICS)
             : List.of(Feature.TRACKING, Feature.HUD, Feature.DIRECTION, Feature.HEALTH, Feature.MECHANICS);
-        int rows = (features.size() + 3 + columns - 1) / columns;
+        int rows = (features.size() + (sidebar ? 2 : 3) + columns - 1) / columns;
         int spacing = Math.max(19, Math.min(24, (height - 109) / rows));
         for (int i = 0; i < features.size(); i++) {
             Feature feature = features.get(i);
@@ -74,11 +91,13 @@ final class SettingsScreen extends Screen {
             left + sliderIndex % columns * (buttonWidth + 8),
             60 + sliderIndex / columns * spacing, buttonWidth));
         int whitelistIndex = sliderIndex + 1;
-        addRenderableWidget(Button.builder(Component.literal("Liste des joueurs"),
-                ignored -> minecraft.gui.setScreen(new WhitelistScreen(this)))
-            .bounds(left + whitelistIndex % columns * (buttonWidth + 8),
-                60 + whitelistIndex / columns * spacing, buttonWidth, 18)
-            .build());
+        if (!sidebar) {
+            addRenderableWidget(Button.builder(Component.literal("Liste des joueurs"),
+                    ignored -> minecraft.gui.setScreen(new WhitelistScreen(this)))
+                .bounds(left + whitelistIndex % columns * (buttonWidth + 8),
+                    60 + whitelistIndex / columns * spacing, buttonWidth, 18)
+                .build());
+        }
         addRenderableWidget(Button.builder(Component.translatable("gui.done"), ignored -> onClose())
             .bounds((width - 120) / 2, height - 33, 120, 20).build());
         refresh();
@@ -86,12 +105,13 @@ final class SettingsScreen extends Screen {
 
     private void addCategories(int left, int menuWidth) {
         Slayer[] families = Slayer.values();
-        int columns = height < 210 ? 2 : 1;
+        int columns = !sidebar && height < 210 ? 2 : 1;
         int gap = 4;
         int buttonWidth = (menuWidth - (columns - 1) * gap) / columns;
         for (int i = 0; i < families.length; i++) {
             Slayer category = families[i];
             Component label = Component.literal((category == family ? "✓  " : "") + category.title);
+            if (category == family) label = label.copy().withColor(0xFFD889);
             addRenderableWidget(Button.builder(label, ignored -> selectCategory(category))
                 .bounds(left + i % columns * (buttonWidth + gap), 55 + i / columns * 21, buttonWidth, 20)
                 .build());
@@ -165,6 +185,13 @@ final class SettingsScreen extends Screen {
     public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
         super.extractRenderState(graphics, mouseX, mouseY, delta);
         graphics.centeredText(font, getTitle(), width / 2, 14, 0xFFFFFFFF);
+        if (sidebar) {
+            graphics.text(font, "Catégories", panelLeft + 2, 39, 0xFFFFD889, true);
+            graphics.text(font, family.title, optionsLeft + 2, 39, 0xFFFFFFFF, true);
+            graphics.fill(optionsLeft - 7, 37, optionsLeft - 6, Math.min(208, height - 33), 0x667F858F);
+            int width = panelLeft + panelWidth;
+            graphics.fill(optionsLeft + 1, 53, width, 54, 0x487F858F);
+        }
         if (!saveError.isEmpty()) {
             graphics.centeredText(font, saveError, width / 2, height - 49, 0xFFFF7777);
         }
