@@ -1,0 +1,105 @@
+package wolfslayer;
+
+import java.io.IOException;
+import java.util.LinkedHashMap;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.components.AbstractSliderButton;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.network.chat.Component;
+
+final class DropSettingsScreen extends Screen {
+    private final Screen parent;
+    private final LinkedHashMap<String, Boolean> drops = new LinkedHashMap<>(DropAlerts.preference().drops());
+    private String text = DropAlerts.preference().text();
+    private String hex = Settings.hexColor(DropAlerts.preference().color());
+    private float scale = DropAlerts.preference().scale();
+    private float x = DropAlerts.preference().x();
+    private float y = DropAlerts.preference().y();
+    private String error = "";
+
+    DropSettingsScreen(Screen parent) {
+        super(Component.literal("Alertes de butin"));
+        this.parent = parent;
+    }
+
+    @Override
+    protected void init() {
+        int w = Math.min(290, width - 24);
+        int left = (width - w) / 2;
+        field("Texte de l’alerte", text, 90, left, 42, w).setResponder(value -> { text = value; error = ""; });
+        field("Couleur hexadécimale", hex, 7, left, 79, 78).setResponder(value -> { hex = value; error = ""; });
+        double initial = (scale - DropAlerts.MIN_SCALE) / (DropAlerts.MAX_SCALE - DropAlerts.MIN_SCALE);
+        addRenderableWidget(new AbstractSliderButton(left + 86, 79, w - 86, 20, sizeLabel(), initial) {
+            @Override
+            protected void updateMessage() { setMessage(sizeLabel()); }
+            @Override
+            protected void applyValue() {
+                scale = (float) (DropAlerts.MIN_SCALE + value * (DropAlerts.MAX_SCALE - DropAlerts.MIN_SCALE));
+            }
+        });
+        addRenderableWidget(Button.builder(Component.literal("Choisir les drops"), ignored ->
+            minecraft.gui.setScreen(new DropListScreen(this, drops))).bounds(left, 110, w, 20).build());
+        addRenderableWidget(Button.builder(Component.literal("Déplacer l’alerte"), ignored -> editPosition())
+            .bounds(left, 136, w, 20).build());
+        addRenderableWidget(Button.builder(Component.literal("Enregistrer"), ignored -> save())
+            .bounds(width / 2 - 104, height - 31, 100, 20).build());
+        addRenderableWidget(Button.builder(Component.translatable("gui.cancel"), ignored -> onClose())
+            .bounds(width / 2 + 4, height - 31, 100, 20).build());
+    }
+
+    private EditBox field(String label, String value, int max, int left, int y, int width) {
+        EditBox field = addRenderableWidget(new EditBox(font, left, y, width, 20, Component.literal(label)));
+        field.setMaxLength(max);
+        field.setValue(value);
+        return field;
+    }
+
+    private Component sizeLabel() {
+        return Component.literal("Taille · " + Math.round(scale * 100) + " %");
+    }
+
+    private DropAlerts.Preference draft() {
+        int color = Settings.parseColor(hex);
+        if (text.isBlank() || color == 0) {
+            error = "Entre un texte et une couleur hexadécimale valide.";
+            return null;
+        }
+        return new DropAlerts.Preference(text.strip(), color, scale, x, y, drops);
+    }
+
+    private void editPosition() {
+        var style = draft();
+        if (style == null) return;
+        minecraft.gui.setScreen(new OverlayPositionScreen(this, "Position de l’alerte", x, y,
+            (graphics, client, px, py, w, h) -> DropAlerts.drawText(graphics, client,
+                new DropAlerts.Preference(style.text(), style.color(), style.scale(), px, py, drops),
+                "Overflux Capacitor", w, h),
+            (px, py) -> { x = px; y = py; }));
+    }
+
+    private void save() {
+        var style = draft();
+        if (style == null) return;
+        try {
+            DropAlerts.save(style);
+            onClose();
+        } catch (IOException | SecurityException ex) {
+            error = "Impossible d’enregistrer les alertes.";
+        }
+    }
+
+    @Override
+    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
+        super.extractRenderState(graphics, mouseX, mouseY, delta);
+        int left = (width - Math.min(290, width - 24)) / 2;
+        graphics.centeredText(font, getTitle(), width / 2, 13, 0xFFFFFFFF);
+        graphics.text(font, "Message · {drop} insère le nom du butin", left, 30, 0xFFD8D8D8, true);
+        graphics.text(font, "Couleur", left, 68, 0xFFD8D8D8, true);
+        if (!error.isEmpty()) graphics.centeredText(font, error, width / 2, height - 47, 0xFFFF7777);
+    }
+
+    @Override
+    public void onClose() { minecraft.gui.setScreen(parent); }
+}

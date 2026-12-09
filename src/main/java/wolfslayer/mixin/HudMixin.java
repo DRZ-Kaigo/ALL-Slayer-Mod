@@ -11,6 +11,8 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import wolfslayer.BossDirection;
+import wolfslayer.DropAlerts;
+import wolfslayer.HealthOverlay;
 import wolfslayer.Tracker;
 import wolfslayer.SlayerTracker;
 
@@ -23,6 +25,15 @@ abstract class HudMixin {
     private void wolfSlayerHud(GuiGraphicsExtractor graphics, DeltaTracker delta, CallbackInfo callback) {
         if (isHidden) return;
         Minecraft client = Minecraft.getInstance();
+        drawSlayer(graphics, delta, client);
+        if (client.level != null && client.gui.screen() == null) {
+            HealthOverlay.draw(graphics, client);
+            DropAlerts.draw(graphics, client);
+        }
+    }
+
+    @org.spongepowered.asm.mixin.Unique
+    private void drawSlayer(GuiGraphicsExtractor graphics, DeltaTracker delta, Minecraft client) {
         if (client.level != null && client.gui.screen() == null) {
             if (SlayerTracker.draw(graphics, client)) return;
             Vec3 boss = Tracker.bossDirectionPosition(delta.getGameTimeDeltaPartialTick(false));

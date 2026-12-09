@@ -28,6 +28,7 @@ public final class SlayerTracker {
 
     private record Label(BossOwnership.Boss boss, Slayer family, String text) {}
     private record Target(Label label, String name, boolean personal) {}
+    record Health(Slayer family, String value) {}
 
     private SlayerTracker() {}
 
@@ -120,18 +121,14 @@ public final class SlayerTracker {
 
     public static boolean draw(GuiGraphicsExtractor graphics, Minecraft client) {
         Target active = target;
-        if (active == null) return false;
+        if (!usesGeneralTarget(active)) return false;
         Slayer family = active.label().family();
-        if (!Settings.enabled(family, Feature.TRACKING)) return false;
-        if (Tracker.hasPersonalBoss() || (!active.personal() && Tracker.hasVisibleBoss())) return false;
         int color = Settings.highlightColor(family);
         if (Settings.enabled(family, Feature.DIRECTION)) {
             BossDirection.draw(graphics, client, active.label().boss().position(), color, Settings.lineThickness(family));
         }
         if (Settings.enabled(family, Feature.HUD)) {
             String text = active.name();
-            String health = Settings.enabled(family, Feature.HEALTH) ? healthText(active.label().text()) : "";
-            if (!health.isEmpty()) text += " · " + health + " PV";
             if (Settings.enabled(family, Feature.MECHANICS)) text += " · " + mechanics(family, active.name());
             text = client.font.plainSubstrByWidth(text, Math.max(0, graphics.guiWidth() - 12));
             int width = client.font.width(text);
@@ -140,6 +137,18 @@ public final class SlayerTracker {
             graphics.text(client.font, text, x, 29, color, true);
         }
         return true;
+    }
+
+    static Health activeHealth() {
+        Target active = target;
+        return usesGeneralTarget(active)
+            ? new Health(active.label().family(), healthText(active.label().text()))
+            : new Health(Slayer.WOLF, Tracker.bossHealth());
+    }
+
+    private static boolean usesGeneralTarget(Target active) {
+        return active != null && Settings.enabled(active.label().family(), Feature.TRACKING)
+            && !Tracker.hasPersonalBoss() && (active.personal() || !Tracker.hasVisibleBoss());
     }
 
     static String healthText(String text) {

@@ -26,7 +26,7 @@ final class Settings {
         GHOST("ghost", "Trajectoire du fantôme", "Utilise la proximité du fantôme pour estimer quel loup est possédé."),
         TELEPORT("teleport", "Téléportation d’Explosive", "Utilise les déplacements brusques du loup Explosive."),
         VOLLEY("volley", "Rafale du Ranger", "Utilise les tirs rapides attribuables au loup Ranger."),
-        HEALTH("health", "Santé affichée par le jeu", "Affiche les points de vie lorsqu’ils figurent dans le nom flottant."),
+        HEALTH("health", "Compteur de PV", "Affiche les points de vie du boss lorsqu’ils figurent dans son nom flottant."),
         MECHANICS("mechanics", "Indices de mécanique", "Affiche les indices propres au boss suivi.");
 
         final String key;
@@ -184,7 +184,7 @@ final class Settings {
         profiles.put(family, next);
     }
 
-    private static void write(Path target, Properties data) throws IOException {
+    static void write(Path target, Properties data) throws IOException {
         Files.createDirectories(FILE.getParent());
         Path temporary = Files.createTempFile(FILE.getParent(), "wolf-slayer-possession-", ".tmp");
         try {
@@ -225,7 +225,7 @@ final class Settings {
             Collections.unmodifiableMap(players));
     }
 
-    private static Properties read(Path source) {
+    static Properties read(Path source) {
         var data = new Properties();
         if (Files.isRegularFile(source)) {
             try (var reader = Files.newBufferedReader(source)) {

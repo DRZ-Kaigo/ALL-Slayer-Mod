@@ -87,9 +87,11 @@ public final class Tracker {
     public static String hudText() {
         if (!Settings.enabled(Feature.TRACKING) || !Settings.enabled(Feature.HUD)) return "";
         if (lastOwnedBoss == null) return hudText;
-        String text = Settings.enabled(Feature.MECHANICS) ? hudText : BOSS;
-        String health = Settings.enabled(Feature.HEALTH) ? SlayerTracker.healthText(lastOwnedBoss.text()) : "";
-        return health.isEmpty() ? text : text + " · " + health + " PV";
+        return Settings.enabled(Feature.MECHANICS) ? hudText : BOSS;
+    }
+
+    static String bossHealth() {
+        return hasVisibleBoss() && lastOwnedBoss != null ? SlayerTracker.healthText(lastOwnedBoss.text()) : "";
     }
 
     public static int highlightColor(Wolf wolf) {

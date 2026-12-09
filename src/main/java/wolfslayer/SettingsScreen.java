@@ -98,9 +98,30 @@ final class SettingsScreen extends Screen {
                     60 + whitelistIndex / columns * spacing, buttonWidth, 18)
                 .build());
         }
+        int footerWidth = Math.min(110, (width - 26) / 3);
+        int footerLeft = (width - footerWidth * 3 - 10) / 2;
+        addRenderableWidget(Button.builder(Component.literal("Alertes de butin"), ignored ->
+            minecraft.gui.setScreen(new DropSettingsScreen(this)))
+            .bounds(footerLeft, height - 33, footerWidth, 20).build());
+        addRenderableWidget(Button.builder(Component.literal("Position des PV"), ignored -> editHealthPosition())
+            .bounds(footerLeft + footerWidth + 5, height - 33, footerWidth, 20).build());
         addRenderableWidget(Button.builder(Component.translatable("gui.done"), ignored -> onClose())
-            .bounds((width - 120) / 2, height - 33, 120, 20).build());
+            .bounds(footerLeft + (footerWidth + 5) * 2, height - 33, footerWidth, 20).build());
         refresh();
+    }
+
+    private void editHealthPosition() {
+        minecraft.gui.setScreen(new OverlayPositionScreen(this, "Position des PV du boss",
+            HealthOverlay.x(), HealthOverlay.y(),
+            (graphics, client, x, y, w, h) -> HealthOverlay.drawHealth(graphics, client, family, "12.5M", x, y, w, h),
+            (x, y) -> {
+                try {
+                    HealthOverlay.save(x, y);
+                    saveError = "";
+                } catch (IOException | SecurityException ex) {
+                    saveError = "Impossible d’enregistrer la position des PV.";
+                }
+            }));
     }
 
     private void addCategories(int left, int menuWidth) {

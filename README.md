@@ -14,11 +14,17 @@ Ajoute chaque pseudo une seule fois dans **Liste commune des joueurs**. Chaque c
 
 Ton propre boss est prioritaire. Pour suivre le boss d’un autre joueur, sa case doit être cochée pour la famille concernée et tu dois frapper son boss. Le HUD peut afficher les PV lus dans le nom flottant ainsi qu’un rappel de mécanique. Les rappels généraux ne sont pas des alertes de phase en temps réel.
 
+## Alertes de butin et compteur de PV
+
+Dans `/asm`, ouvre **Alertes de butin** puis **Choisir les drops**. Coche les objets à signaler, ou ajoute leur nom tel qu’il apparaît dans le chat. Le message en gras affiche le nom du drop à l’emplacement de `{drop}`. Tu peux choisir sa couleur, sa taille et sa position. L’alerte utilise les messages personnels de drop rare envoyés par Hypixel.
+
+Active **Compteur de PV** dans la catégorie du Slayer. Le bouton **Position des PV** ouvre son aperçu déplaçable. Le compteur utilise les PV affichés dans le nom flottant du boss et se déplace indépendamment de l’alerte.
+
 ## Compiler les sources
 
 Installe un **JDK 25** et **Python 3.9 ou ultérieur**. Place les outils Java dans le `PATH` ou définis `JAVA_HOME` sur le dossier du JDK.
 
-Depuis ce dossier, lance `python build.py` (ou `py -3 build.py` sur Windows). Le premier lancement vérifie et télécharge les dépendances de compilation dans `build/dependencies`. Le résultat se trouve dans `build/all-slayer-mod-0.3.3.jar`.
+Depuis ce dossier, lance `python build.py` (ou `py -3 build.py` sur Windows). Le premier lancement vérifie et télécharge les dépendances de compilation dans `build/dependencies`. Le résultat se trouve dans `build/all-slayer-mod-0.3.4.jar`.
 
 - `src/main/java` contient le code du mod.
 - `src/main/resources` contient les métadonnées Fabric, la configuration des mixins et la texture unie utilisée pour la coloration.
