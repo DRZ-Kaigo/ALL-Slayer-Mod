@@ -55,17 +55,56 @@ public final class Tracker {
     private static Tracker.Evidence evidence;
     private static String lastDiagnostics = "";
     private static volatile String hudText = "";
+    private static volatile Tracker.Pup highlightedPup;
 
     private Tracker() {
     }
 
     public static String hudText() {
-        return hudText;
+        return Settings.enabled(Settings.Feature.TRACKING) && Settings.enabled(Settings.Feature.HUD) ? hudText : "";
+    }
+
+    public static Vec3 highlightPosition(float f) {
+        if (Settings.enabled(Settings.Feature.TRACKING) && Settings.enabled(Settings.Feature.HIGHLIGHT)) {
+            Tracker.Pup tracker$pup = highlightedPup;
+            if (tracker$pup == null) {
+                return null;
+            } else {
+                Wolf wolf = tracker$pup.wolf();
+                if (wolf == null) {
+                    return tracker$pup.label().position();
+                } else {
+                    return wolf.isAlive() && !wolf.isInvisible() ? wolf.getPosition(f).add(0.0, wolf.getBbHeight() * 0.6, 0.0) : null;
+                }
+            }
+        } else {
+            return null;
+        }
+    }
+
+    static void settingsChanged(Settings.Feature settings$feature) {
+        switch (settings$feature) {
+            case TRACKING:
+                stopFight();
+                retryAfter = tick;
+                break;
+            case NAME:
+            case GHOST:
+            case TELEPORT:
+            case VOLLEY:
+                evidence = null;
+                highlightedPup = null;
+                hudText = "";
+                lastShot = -100;
+                positions.clear();
+            case HUD:
+            case HIGHLIGHT:
+        }
     }
 
     public static void message(String s) {
         Minecraft minecraft = Minecraft.getInstance();
-        if (minecraft != null && minecraft.isSameThread()) {
+        if (minecraft != null && minecraft.isSameThread() && Settings.enabled(Settings.Feature.TRACKING)) {
             if (world != minecraft.level) {
                 changeWorld(minecraft);
             }
@@ -113,6 +152,7 @@ public final class Tracker {
         lastRanger = null;
         lastDiagnostics = "";
         hudText = "";
+        highlightedPup = null;
         lastOwnedBoss = null;
         lastOwnedBossTick = 0;
         trackedPups.clear();
@@ -125,7 +165,7 @@ public final class Tracker {
             changeWorld(minecraft);
         }
 
-        if (world != null && minecraft.player != null) {
+        if (world != null && minecraft.player != null && Settings.enabled(Settings.Feature.TRACKING)) {
             if (!minecraft.player.isAlive()) {
                 if (fightStarted >= 0) {
                     stopFight();
@@ -143,6 +183,7 @@ public final class Tracker {
                 } else {
                     int i = fightStarted >= 0 ? 2 : 10;
                     if (tick % i == 0 && (fightStarted >= 0 || hypixel && tick >= retryAfter)) {
+                        highlightedPup = null;
                         Tracker.Snapshot tracker$snapshot = observe(minecraft.player);
                         if (fightStarted < 0) {
                             if (tracker$snapshot.boss() == null) {
@@ -203,6 +244,7 @@ public final class Tracker {
                                         && tick - evidence.tick() <= 30
                                         && tracker$snapshot.pups().containsKey(evidence.breed())
                                         && tracker$snapshot.pups().get(evidence.breed()).label().id().equals(evidence.pupId())) {
+                                        highlightedPup = tracker$snapshot.pups().get(evidence.breed());
                                         hudText = "Possédé probable : " + evidence.breed() + " (" + evidence.reason() + ")";
                                     } else {
                                         hudText = "Wolf T5 : ton boss · " + tracker$snapshot.pups().size() + " type(s) de loup repéré(s)";
@@ -359,20 +401,24 @@ public final class Tracker {
             String s = tracker$pup.label().breed();
             Vec3 vec3 = tracker$pup.position();
             Vec3 vec31 = positions.get(tracker$pup.label().id());
-            if (tracker$pup.label().text().toLowerCase(Locale.ROOT).contains("possessed")) {
+            if (Settings.enabled(Settings.Feature.NAME) && tracker$pup.label().text().toLowerCase(Locale.ROOT).contains("possessed")) {
                 candidates.add(new Tracker.Evidence(s, tracker$pup.label().id(), "nom du loup", tick));
-            } else if (tracker$snapshot.bossVisible()
+            } else if (Settings.enabled(Settings.Feature.GHOST)
+                && tracker$snapshot.bossVisible()
                 && d0 > 40.0
                 && BossOwnership.horizontalDistanceSquared(vec3, tracker$snapshot.boss().position()) < 2.25
                 && tracker$snapshot.boss().position().y - vec3.y > 0.6
                 && tracker$snapshot.boss().position().y - vec3.y < 3.8) {
                 candidates.add(new Tracker.Evidence(s, tracker$pup.label().id(), "fantôme proche", tick));
-            } else if (s.equals("Explosive") && vec31 != null && BossOwnership.horizontalDistanceSquared(vec3, vec31) > 7.29) {
+            } else if (Settings.enabled(Settings.Feature.TELEPORT)
+                && s.equals("Explosive")
+                && vec31 != null
+                && BossOwnership.horizontalDistanceSquared(vec3, vec31) > 7.29) {
                 candidates.add(new Tracker.Evidence(s, tracker$pup.label().id(), "téléportation", tick));
             }
         }
 
-        Tracker.Pup tracker$pup1 = tracker$snapshot.pups().get("Ranger");
+        Tracker.Pup tracker$pup1 = Settings.enabled(Settings.Feature.VOLLEY) ? tracker$snapshot.pups().get("Ranger") : null;
         UUID uuid = tracker$pup1 == null ? null : tracker$pup1.label().id();
         if (!Objects.equals(uuid, lastRanger)) {
             lastRanger = uuid;
