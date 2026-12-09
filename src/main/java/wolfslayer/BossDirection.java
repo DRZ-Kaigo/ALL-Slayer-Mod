@@ -29,15 +29,19 @@ public final class BossDirection {
         if (length < 9) return;
         float angle = (float) Math.atan2(end.y(), end.x());
         int lineEnd = (int) Math.round(length);
+        int thickness = Settings.lineThickness();
+        int top = -(thickness / 2);
+        int bottom = top + thickness;
+        int arrowLength = Math.min(Math.max(8, thickness + 4), lineEnd - 3);
         var pose = graphics.pose().pushMatrix();
         try {
             pose.translate(width / 2f, height / 2f).rotate(angle);
-            graphics.fill(5, -2, lineEnd, 2, 0xD0000000);
-            graphics.fill(6, -1, lineEnd, 1, color);
+            graphics.fill(5, top - 1, lineEnd, bottom + 1, 0xD0000000);
+            graphics.fill(6, top, lineEnd, bottom, color);
             pose.translate(lineEnd, 0).rotate(0.55f);
-            graphics.fill(-8, -1, 0, 1, color);
+            graphics.fill(-arrowLength, top, 0, bottom, color);
             pose.rotate(-1.10f);
-            graphics.fill(-8, -1, 0, 1, color);
+            graphics.fill(-arrowLength, top, 0, bottom, color);
         } finally {
             pose.popMatrix();
         }

@@ -35,9 +35,14 @@ final class Settings {
         }
     }
 
-    private record Preferences(Map<Feature, Boolean> features, int color) {}
+    private record Preferences(Map<Feature, Boolean> features, int color, int lineThickness) {}
+
+    static final int MIN_LINE_THICKNESS = 1;
+    static final int MAX_LINE_THICKNESS = 10;
 
     private static final String COLOR_KEY = "highlight_color";
+    private static final String THICKNESS_KEY = "line_thickness";
+    private static final int DEFAULT_LINE_THICKNESS = 2;
     private static final int DEFAULT_COLOR = 0xFFFFD75E;
     private static final Pattern RGB = Pattern.compile("#?([0-9a-fA-F]{6})");
     private static final Path FILE = FabricLoader.getInstance().getConfigDir()
@@ -54,6 +59,10 @@ final class Settings {
         return preferences.color();
     }
 
+    static int lineThickness() {
+        return preferences.lineThickness();
+    }
+
     static String hexColor(int color) {
         return String.format(Locale.ROOT, "#%06X", color & 0xFFFFFF);
     }
@@ -66,17 +75,25 @@ final class Settings {
     static synchronized void toggle(Feature feature) throws IOException {
         var next = new EnumMap<Feature, Boolean>(preferences.features());
         next.put(feature, !next.get(feature));
-        save(new Preferences(next, preferences.color()));
+        save(new Preferences(next, preferences.color(), preferences.lineThickness()));
     }
 
     static synchronized void setHighlightColor(int color) throws IOException {
-        save(new Preferences(preferences.features(), 0xFF000000 | color));
+        save(new Preferences(preferences.features(), 0xFF000000 | color, preferences.lineThickness()));
+    }
+
+    static synchronized void setLineThickness(int thickness) throws IOException {
+        int value = Math.clamp(thickness, MIN_LINE_THICKNESS, MAX_LINE_THICKNESS);
+        if (value != preferences.lineThickness()) {
+            save(new Preferences(preferences.features(), preferences.color(), value));
+        }
     }
 
     private static void save(Preferences next) throws IOException {
         var data = new Properties();
         next.features().forEach((key, value) -> data.setProperty(key.key, value.toString()));
         data.setProperty(COLOR_KEY, hexColor(next.color()));
+        data.setProperty(THICKNESS_KEY, Integer.toString(next.lineThickness()));
         Files.createDirectories(FILE.getParent());
         Path temporary = Files.createTempFile(FILE.getParent(), "wolf-slayer-possession-", ".tmp");
         try {
@@ -109,6 +126,13 @@ final class Settings {
             result.put(feature, !"false".equalsIgnoreCase(data.getProperty(feature.key, "").strip()));
         }
         int color = parseColor(data.getProperty(COLOR_KEY, ""));
-        return new Preferences(result, color == 0 ? DEFAULT_COLOR : color);
+        int thickness = DEFAULT_LINE_THICKNESS;
+        try {
+            thickness = Math.clamp(Integer.parseInt(data.getProperty(THICKNESS_KEY, "").strip()),
+                MIN_LINE_THICKNESS, MAX_LINE_THICKNESS);
+        } catch (NumberFormatException ignored) {
+            // Missing or malformed values use the original two-unit line.
+        }
+        return new Preferences(result, color == 0 ? DEFAULT_COLOR : color, thickness);
     }
 }
