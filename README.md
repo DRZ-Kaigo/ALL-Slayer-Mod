@@ -24,7 +24,9 @@ Dans `/asm`, ouvre **General** pour régler le compteur de PV, l’alerte cocon 
 
 Active **Compteur de PV** dans la catégorie du Slayer. Choisis **Couleur des PV** pour régler la couleur de ce compteur indépendamment de la cible. Le compteur se met à jour à partir des PV actuels dans le nom flottant du boss et se masque quand cette valeur est absente.
 
-Le bouton **Éditer le HUD** montre les PV, le texte de suivi et l’alerte de butin ensemble. Sélectionne un élément en haut, puis clique ou fais glisser dans l’aperçu pour le placer. Les flèches du clavier permettent de l’ajuster. Clique sur **Appliquer** pour enregistrer la disposition. Le trait vers la cible prend toujours son départ au réticule.
+Les couleurs de la cible, des PV et des alertes se règlent avec une palette de douze couleurs ou un code hexadécimal.
+
+Le bouton **Edit HUD** montre les PV, le texte de suivi et les alertes de butin et de cocon ensemble. Sélectionne un élément en haut, puis clique ou fais glisser dans l’aperçu pour le placer. Les flèches du clavier permettent de l’ajuster. Clique sur **Apply** pour enregistrer la disposition. Les deux alertes ont chacune leur position. Le trait vers la cible prend toujours son départ au réticule.
 
 ## Langue
 
@@ -34,7 +36,7 @@ L’anglais est la langue initiale. **Language** dans `/asm` permet de choisir *
 
 Installe un **JDK 25** et **Python 3.9 ou ultérieur**. Place les outils Java dans le `PATH` ou définis `JAVA_HOME` sur le dossier du JDK.
 
-Depuis ce dossier, lance `python build.py` (ou `py -3 build.py` sur Windows). Le premier lancement vérifie et télécharge les dépendances de compilation dans `build/dependencies`. Le résultat se trouve dans `build/all-slayer-mod-0.3.8.jar`.
+Depuis ce dossier, lance `python build.py` (ou `py -3 build.py` sur Windows). Le premier lancement vérifie et télécharge les dépendances de compilation dans `build/dependencies`. Le résultat se trouve dans `build/all-slayer-mod-0.3.9.jar`.
 
 - `src/main/java` contient le code du mod.
 - `src/main/resources` contient les métadonnées Fabric, la configuration des mixins et la texture unie utilisée pour la coloration.

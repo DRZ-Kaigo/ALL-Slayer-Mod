@@ -4,20 +4,11 @@ import java.io.IOException;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
-import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import org.slf4j.LoggerFactory;
 
 final class ColorScreen extends Screen {
-    private record Preset(String name, int rgb) {}
-    private static final Preset[] PRESETS = {
-        new Preset("color.yellow", 0xFFD75E), new Preset("color.orange", 0xFF9933),
-        new Preset("color.red", 0xFF4545), new Preset("color.pink", 0xFF70CA),
-        new Preset("color.purple", 0xAA70FF), new Preset("color.blue", 0x5599FF),
-        new Preset("color.cyan", 0x37E5FA), new Preset("color.green", 0x68F06B)
-    };
-
     private final Screen parent;
     private final Slayer family;
     private final boolean health;
@@ -46,14 +37,9 @@ final class ColorScreen extends Screen {
             saveButton.active = Settings.parseColor(draft) != 0;
         });
 
-        for (int i = 0; i < PRESETS.length; i++) {
-            Preset preset = PRESETS[i];
-            Button button = Button.builder(Component.literal("■").withColor(preset.rgb()),
-                    ignored -> hex.setValue(Settings.hexColor(preset.rgb())))
-                .bounds(center - 100 + i * 25, 68, 23, 19).build();
-            button.setTooltip(Tooltip.create(Component.literal(I18n.t(preset.name()))));
-            addRenderableWidget(button);
-        }
+        int paletteWidth = Math.min(290, width - 24);
+        ColorPalette.swatches(hex, (width - paletteWidth) / 2, 68, paletteWidth)
+            .forEach(this::addRenderableWidget);
 
         saveButton = addRenderableWidget(Button.builder(Component.literal(I18n.t("action.save")), ignored -> save())
             .bounds(center - 104, height - 33, 100, 20).build());

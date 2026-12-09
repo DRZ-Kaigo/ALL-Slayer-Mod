@@ -8,6 +8,7 @@ import java.util.EnumSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.regex.Pattern;
+import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractSliderButton;
 import net.minecraft.client.gui.components.AbstractWidget;
@@ -23,6 +24,9 @@ import wolfslayer.OverlayPositionScreen.Point;
 import wolfslayer.Settings.Feature;
 
 final class SettingsScreen extends Screen {
+    private static final String VERSION = FabricLoader.getInstance().getModContainer("wolf_slayer_possession")
+        .map(mod -> "v" + mod.getMetadata().getVersion().getFriendlyString()).orElse("");
+    private static final int HEADER_CONTROLS_WIDTH = 145;
     private static final int PANEL = 0xF6171D23;
     private static final int NAV = 0xFF202A30;
     private static final int ACCENT = 0xFF83DFCD;
@@ -106,10 +110,10 @@ final class SettingsScreen extends Screen {
         bottom = height - top;
         sidebar = panelWidth >= 365 && bottom - top >= 236;
         addRenderableWidget(Button.builder(Component.literal(I18n.t("language.title")), ignored ->
-            minecraft.gui.setScreen(new LanguageScreen(this))).bounds(right - 97, top + 8, 88, 20).build());
+            minecraft.gui.setScreen(new LanguageScreen(this))).bounds(right - 75, top + 8, 66, 20).build());
         addRenderableWidget(Button.builder(Component.literal(I18n.t("general.title")), ignored -> {
             if (saveThickness()) minecraft.gui.setScreen(new GeneralSettingsScreen(this));
-        }).bounds(right - 183, top + 8, 80, 20).build());
+        }).bounds(right - HEADER_CONTROLS_WIDTH, top + 8, 64, 20).build());
         if (sidebar) categoriesOpen = false;
         contentLeft = left + (sidebar ? 122 : 9);
         capacity = Math.max(1, (bottom - top - FIRST_ROW - 58) / ROW_HEIGHT);
@@ -354,14 +358,17 @@ final class SettingsScreen extends Screen {
                 (graphics, client, x, y, w, h) -> HealthOverlay.drawStatus(graphics, client,
                     family.title() + I18n.t("hud.status_preview"),
                     family == Slayer.WOLF ? 0xFFFFFFFF : Settings.highlightColor(family), x, y, w, h)),
-            new Overlay(I18n.t("hud.loot"), new Point(drop.x(), drop.y()), DropAlerts::preview)
+            new Overlay(I18n.t("hud.loot"), new Point(drop.x(), drop.y()), DropAlerts::preview),
+            new Overlay(I18n.t("hud.cocoon"), new Point(drop.cocoonPosition().x(), drop.cocoonPosition().y()),
+                DropAlerts::previewCocoon)
         );
         minecraft.gui.setScreen(new OverlayPositionScreen(this, I18n.t("nav.hud"), previews, positions -> {
             Point health = positions.get(0);
             Point status = positions.get(1);
             Point loot = positions.get(2);
+            Point cocoon = positions.get(3);
             HealthOverlay.savePositions(health.x(), health.y(), status.x(), status.y());
-            DropAlerts.savePosition(loot.x(), loot.y());
+            DropAlerts.savePositions(loot.x(), loot.y(), new DropAlerts.Position(cocoon.x(), cocoon.y()));
         }));
     }
 
@@ -370,7 +377,7 @@ final class SettingsScreen extends Screen {
         graphics.fill(left, top, right, bottom, PANEL);
         graphics.fill(left, top, right, top + 2, ACCENT);
         graphics.fill(left + 2, top + 4, right - 2, top + 32, NAV);
-        graphics.text(font, getTitle(), left + 10, top + 14, 0xFFFFFFFF, true);
+        drawHeader(graphics);
         if (sidebar) {
             graphics.fill(left + 2, top + 37, contentLeft - 7, bottom - 33, NAV);
             graphics.text(font, I18n.t("nav.categories"), left + 10, top + 40, SECONDARY, true);
@@ -405,6 +412,20 @@ final class SettingsScreen extends Screen {
         super.extractRenderState(graphics, mouseX, mouseY, delta);
         if (!error.isEmpty()) graphics.text(font, font.plainSubstrByWidth(error, right - left - 65), left + 8,
             bottom - 49, 0xFFFF7777, true);
+    }
+
+    private void drawHeader(GuiGraphicsExtractor graphics) {
+        int x = left + 10;
+        int y = top + 14;
+        int available = Math.max(0, right - HEADER_CONTROLS_WIDTH - 6 - x);
+        String version = font.plainSubstrByWidth(VERSION, available);
+        int versionWidth = font.width(version);
+        int spacing = version.isEmpty() ? 0 : 6;
+        String title = font.plainSubstrByWidth(getTitle().getString(), Math.max(0, available - versionWidth - spacing));
+        if (!title.isEmpty()) graphics.text(font, title, x, y, 0xFFFFFFFF, true);
+        if (!version.isEmpty()) {
+            graphics.text(font, version, x + (title.isEmpty() ? 0 : font.width(title) + spacing), y, ACCENT, true);
+        }
     }
 
     @Override

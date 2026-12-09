@@ -110,7 +110,10 @@ final class OverlayPositionScreen extends Screen {
 
     private void refreshSelectors() {
         for (int i = 0; i < selectors.size(); i++) {
-            selectors.get(i).setMessage(Component.literal(overlays.get(i).label())
+            String label = overlays.get(i).label();
+            var button = selectors.get(i);
+            button.setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal(label)));
+            button.setMessage(Component.literal(font.plainSubstrByWidth(label, button.getWidth() - 8))
                 .withColor(i == selected ? 0x83DFCD : 0xFFFFFF));
         }
     }

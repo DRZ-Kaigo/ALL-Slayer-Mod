@@ -61,8 +61,9 @@ public final class DropAlerts {
             "Enchanted Book Bundle (The One)", "Fang-tastic Chocolate Chip", "Guardian Lucky Block",
             "McGrubber's Burger", "Sangria Dye", "Soultwist Rune", "Unfanged Vampire Part"));
 
+    record Position(float x, float y) {}
     record Preference(String text, int color, float scale, float x, float y, Map<String, Boolean> drops,
-                      Map<String, Set<Slayer>> categories, boolean cocoon) {}
+                      Map<String, Set<Slayer>> categories, boolean cocoon, Position cocoonPosition) {}
     private record Alert(ClientLevel world, String item, long expires) {}
     private record Cocoon(Alert alert, Slayer family) {}
     private static Preference preference = load();
@@ -75,15 +76,19 @@ public final class DropAlerts {
         return preference;
     }
 
-    static void savePosition(float x, float y) throws IOException {
-        if (preference.x() == x && preference.y() == y) return;
+    static void savePositions(float x, float y, Position cocoon) throws IOException {
+        if (preference.x() == x && preference.y() == y && preference.cocoonPosition().equals(cocoon)) return;
         save(new Preference(preference.text(), preference.color(), preference.scale(), x, y,
-            preference.drops(), preference.categories(), preference.cocoon()));
+            preference.drops(), preference.categories(), preference.cocoon(), cocoon));
     }
 
     static void preview(GuiGraphicsExtractor graphics, Minecraft client, float x, float y, int width, int height) {
         drawMessage(graphics, client, lootText(preference, "Overflux Capacitor"),
             preference.color(), preference.scale(), x, y, width, height);
+    }
+
+    static void previewCocoon(GuiGraphicsExtractor graphics, Minecraft client, float x, float y, int width, int height) {
+        drawMessage(graphics, client, I18n.t("cocoon.message"), preference.color(), preference.scale(), x, y, width, height);
     }
 
     static String itemKey(String item) {
@@ -139,17 +144,11 @@ public final class DropAlerts {
         boolean cocoon = cocoonAlert != null && isVisible(cocoonAlert.alert(), client)
             && cocoonEnabled(cocoonAlert.family());
         if (cocoon) {
-            drawMessage(graphics, client, I18n.t("cocoon.message"), preference.color(), preference.scale(),
-                preference.x(), preference.y(), width, height);
+            Position pos = preference.cocoonPosition();
+            previewCocoon(graphics, client, pos.x(), pos.y(), width, height);
         }
         if (isVisible(alert, client)) {
-            float y = preference.y();
-            if (cocoon && height > 0) {
-                float gap = (preference.scale() * 12 + 6) / height;
-                y += y <= 0.5f ? gap : -gap;
-            }
-            drawMessage(graphics, client, lootText(preference, alert.item()), preference.color(), preference.scale(),
-                preference.x(), y, width, height);
+            drawText(graphics, client, preference, alert.item(), width, height);
         }
     }
 
@@ -195,6 +194,8 @@ public final class DropAlerts {
         data.setProperty("x", Float.toString(next.x()));
         data.setProperty("y", Float.toString(next.y()));
         data.setProperty("cocoon", Boolean.toString(next.cocoon()));
+        data.setProperty("cocoon_x", Float.toString(next.cocoonPosition().x()));
+        data.setProperty("cocoon_y", Float.toString(next.cocoonPosition().y()));
         int index = 0;
         for (var entry : next.drops().entrySet()) {
             data.setProperty("drop." + index, entry.getKey());
@@ -206,7 +207,8 @@ public final class DropAlerts {
         }
         Settings.write(FILE, data);
         preference = new Preference(next.text(), next.color(), next.scale(), next.x(), next.y(),
-            Collections.unmodifiableMap(new LinkedHashMap<>(next.drops())), Map.copyOf(next.categories()), next.cocoon());
+            Collections.unmodifiableMap(new LinkedHashMap<>(next.drops())), Map.copyOf(next.categories()), next.cocoon(),
+            next.cocoonPosition());
     }
 
     private static Preference load() {
@@ -235,10 +237,15 @@ public final class DropAlerts {
         categories.replaceAll((item, families) -> Set.copyOf(families));
         String text = data.getProperty("text", "");
         int color = Settings.parseColor(data.getProperty("color", ""));
+        float lootX = number(data, "x", 0.5f, 0, 1);
+        float lootY = number(data, "y", 0.35f, 0, 1);
+        float defaultCocoonY = lootY + (lootY <= .5f ? .14f : -.14f);
+        var cocoonPos = new Position(number(data, "cocoon_x", lootX, 0, 1),
+            number(data, "cocoon_y", defaultCocoonY, 0, 1));
         return new Preference(text, color == 0 ? 0xFFFFD889 : color,
-            number(data, "scale", 2f, MIN_SCALE, MAX_SCALE), number(data, "x", 0.5f, 0, 1),
-            number(data, "y", 0.35f, 0, 1), Collections.unmodifiableMap(drops), Map.copyOf(categories),
-            Boolean.parseBoolean(data.getProperty("cocoon", "true")));
+            number(data, "scale", 2f, MIN_SCALE, MAX_SCALE), lootX, lootY,
+            Collections.unmodifiableMap(drops), Map.copyOf(categories),
+            Boolean.parseBoolean(data.getProperty("cocoon", "true")), cocoonPos);
     }
 
     static float number(Properties data, String key, float fallback, float min, float max) {
