@@ -18,6 +18,7 @@ final class Settings {
         TRACKING("tracking", "Détection du boss", "Active ou coupe le suivi de ton Wolf Slayer T5."),
         HUD("hud", "Texte en haut de l’écran", "Affiche l’état du combat et le nom du loup probable."),
         HIGHLIGHT("highlight", "Coloration du loup", "Colore le Packmaster Soul ou, pendant la possession, le loup possédé probable."),
+        DIRECTION("direction", "Ligne vers le boss", "Relie le réticule à ton Packmaster Soul avec la couleur choisie."),
         NAME("name", "Indice du nom", "Utilise la mention Possessed lorsqu’elle apparaît sur le loup."),
         GHOST("ghost", "Trajectoire du fantôme", "Utilise la proximité du fantôme pour estimer quel loup est possédé."),
         TELEPORT("teleport", "Téléportation d’Explosive", "Utilise les déplacements brusques du loup Explosive."),

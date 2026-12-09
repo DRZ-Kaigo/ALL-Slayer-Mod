@@ -24,7 +24,7 @@ final class SettingsScreen extends Screen {
     @Override
     protected void init() {
         buttons.clear();
-        int columns = width >= 390 || height < 220 ? 2 : 1;
+        int columns = width >= 390 || height < 260 ? 2 : 1;
         int buttonWidth = Math.min(232, (width - 24 - (columns - 1) * 8) / columns);
         int layoutWidth = columns * buttonWidth + (columns - 1) * 8;
         int left = (width - layoutWidth) / 2;
@@ -69,7 +69,8 @@ final class SettingsScreen extends Screen {
         int color = Settings.highlightColor();
         colorButton.setMessage(Component.literal("Couleur : ")
             .append(Component.literal(Settings.hexColor(color)).withColor(color & 0xFFFFFF)));
-        colorButton.active = Settings.enabled(Feature.TRACKING) && Settings.enabled(Feature.HIGHLIGHT);
+        colorButton.active = Settings.enabled(Feature.TRACKING)
+            && (Settings.enabled(Feature.HIGHLIGHT) || Settings.enabled(Feature.DIRECTION));
     }
 
     private static Component label(Feature feature) {

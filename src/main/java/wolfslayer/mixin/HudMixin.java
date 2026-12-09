@@ -4,11 +4,13 @@ import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.Hud;
+import net.minecraft.world.phys.Vec3;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import wolfslayer.BossDirection;
 import wolfslayer.Tracker;
 
 @Mixin(Hud.class)
@@ -19,9 +21,14 @@ abstract class HudMixin {
     @Inject(method = "extractRenderState", at = @At("TAIL"))
     private void wolfSlayerHud(GuiGraphicsExtractor graphics, DeltaTracker delta, CallbackInfo callback) {
         if (isHidden) return;
+        Minecraft client = Minecraft.getInstance();
+        if (client.level != null && client.gui.screen() == null) {
+            Vec3 boss = Tracker.bossDirectionPosition(delta.getGameTimeDeltaPartialTick(false));
+            if (boss != null) BossDirection.draw(graphics, client, boss, Tracker.directionColor());
+        }
         String text = Tracker.hudText();
         if (text.isEmpty()) return;
-        var font = Minecraft.getInstance().font;
+        var font = client.font;
         text = font.plainSubstrByWidth(text, Math.max(0, graphics.guiWidth() - 12));
         int width = font.width(text);
         int x = (graphics.guiWidth() - width) / 2;

@@ -33,6 +33,7 @@ public final class Tracker {
     private static final String BOSS = "Packmaster Soul";
     private static final String[] BREEDS = {"Explosive", "Ranger", "Warrior", "Howling"};
     private record Label(UUID id, String text, String breed, Vec3 position, Wolf wolf) {}
+    private record BossMarker(Wolf wolf, Vec3 labelPosition) {}
     private record NearbyBoss(Vec3 position, int seenTick) {}
     private record Pup(Label label, Vec3 position, Wolf wolf) {}
     private record Snapshot(Label boss, boolean bossVisible, Wolf bossBody, Map<String, Pup> pups,
@@ -61,6 +62,7 @@ public final class Tracker {
     private static String lastDiagnostics = "";
     private static volatile String hudText = "";
     private static volatile Wolf highlightedWolf;
+    private static volatile BossMarker bossMarker;
 
     private Tracker() {}
 
@@ -71,6 +73,20 @@ public final class Tracker {
     public static int highlightColor(Wolf wolf) {
         if (!Settings.enabled(Feature.TRACKING) || !Settings.enabled(Feature.HIGHLIGHT)) return 0;
         if (wolf == null || highlightedWolf != wolf || !wolf.isAlive() || wolf.isInvisible()) return 0;
+        return Settings.highlightColor();
+    }
+
+    public static Vec3 bossDirectionPosition(float partialTick) {
+        if (!Settings.enabled(Feature.TRACKING) || !Settings.enabled(Feature.DIRECTION)) return null;
+        BossMarker marker = bossMarker;
+        if (marker == null) return null;
+        Wolf wolf = marker.wolf();
+        if (wolf == null) return marker.labelPosition();
+        if (!wolf.isAlive() || wolf.isInvisible()) return null;
+        return wolf.getPosition(partialTick).add(0, wolf.getBbHeight() * 0.6, 0);
+    }
+
+    public static int directionColor() {
         return Settings.highlightColor();
     }
 
@@ -87,7 +103,7 @@ public final class Tracker {
                 lastShot = -100;
                 positions.clear();
             }
-            case HUD, HIGHLIGHT -> { }
+            case HUD, HIGHLIGHT, DIRECTION -> { }
         }
     }
 
@@ -137,6 +153,7 @@ public final class Tracker {
         lastDiagnostics = "";
         hudText = "";
         highlightedWolf = null;
+        bossMarker = null;
         lastOwnedBoss = null;
         lastOwnedBossTick = 0;
         trackedPups.clear();
@@ -187,6 +204,7 @@ public final class Tracker {
             stopFight();
             return;
         }
+        bossMarker = scene.bossVisible() ? new BossMarker(scene.bossBody(), scene.boss().position()) : null;
         if ((tick - fightStarted) % 80 < interval) logScene(scene);
         if (scene.boss() == null) {
             hudText = "Wolf T5 : recherche du boss de " + account;
