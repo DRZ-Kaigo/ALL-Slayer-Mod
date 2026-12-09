@@ -64,21 +64,12 @@ public final class Tracker {
         return Settings.enabled(Settings.Feature.TRACKING) && Settings.enabled(Settings.Feature.HUD) ? hudText : "";
     }
 
-    public static Vec3 highlightPosition(float f) {
+    public static int highlightColor(Wolf wolf) {
         if (Settings.enabled(Settings.Feature.TRACKING) && Settings.enabled(Settings.Feature.HIGHLIGHT)) {
             Tracker.Pup tracker$pup = highlightedPup;
-            if (tracker$pup == null) {
-                return null;
-            } else {
-                Wolf wolf = tracker$pup.wolf();
-                if (wolf == null) {
-                    return tracker$pup.label().position();
-                } else {
-                    return wolf.isAlive() && !wolf.isInvisible() ? wolf.getPosition(f).add(0.0, wolf.getBbHeight() * 0.6, 0.0) : null;
-                }
-            }
+            return tracker$pup != null && wolf != null && tracker$pup.wolf() == wolf && wolf.isAlive() && !wolf.isInvisible() ? Settings.highlightColor() : 0;
         } else {
-            return null;
+            return 0;
         }
     }
 
