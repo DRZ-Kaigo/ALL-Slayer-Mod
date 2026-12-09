@@ -10,7 +10,7 @@ Mod client pour les six familles de Slayer de Hypixel SkyBlock. Il repère les b
 
 ## Liste commune des joueurs
 
-Ajoute chaque pseudo une seule fois dans **Liste commune des joueurs**. Change de famille avec les flèches et coche le pseudo pour autoriser son suivi pour cette famille. La croix rouge retire le pseudo pour tous les Slayer. Clique sur **Enregistrer** pour appliquer les changements. Les joueurs déjà configurés dans une version précédente gardent leur réglage pour le Loup.
+Ajoute chaque pseudo une seule fois dans **Liste commune des joueurs**. Chaque colonne du tableau correspond à un Slayer. Coche les cases du joueur pour les familles que tu veux suivre. La croix rouge retire le pseudo pour tous les Slayer. Clique sur **Enregistrer** pour appliquer les changements. Les joueurs déjà configurés dans une version précédente gardent leur réglage pour le Loup.
 
 Ton propre boss est prioritaire. Pour suivre le boss d’un autre joueur, sa case doit être cochée pour la famille concernée et tu dois frapper son boss. Le HUD peut afficher les PV lus dans le nom flottant ainsi qu’un rappel de mécanique. Les rappels généraux ne sont pas des alertes de phase en temps réel.
 
@@ -18,7 +18,7 @@ Ton propre boss est prioritaire. Pour suivre le boss d’un autre joueur, sa cas
 
 Installe un **JDK 25** et **Python 3.9 ou ultérieur**. Place les outils Java dans le `PATH` ou définis `JAVA_HOME` sur le dossier du JDK.
 
-Depuis ce dossier, lance `python build.py` (ou `py -3 build.py` sur Windows). Le premier lancement vérifie et télécharge les dépendances de compilation dans `build/dependencies`. Le résultat se trouve dans `build/all-slayer-mod-0.3.0.jar`.
+Depuis ce dossier, lance `python build.py` (ou `py -3 build.py` sur Windows). Le premier lancement vérifie et télécharge les dépendances de compilation dans `build/dependencies`. Le résultat se trouve dans `build/all-slayer-mod-0.3.1.jar`.
 
 - `src/main/java` contient le code du mod.
 - `src/main/resources` contient les métadonnées Fabric, la configuration des mixins et la texture unie utilisée pour la coloration.

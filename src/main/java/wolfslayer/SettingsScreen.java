@@ -61,7 +61,7 @@ final class SettingsScreen extends Screen {
             36 + sliderIndex / columns * spacing, buttonWidth));
         int whitelistIndex = sliderIndex + 1;
         addRenderableWidget(Button.builder(Component.literal("Liste des joueurs"),
-                ignored -> minecraft.gui.setScreen(new WhitelistScreen(this, family)))
+                ignored -> minecraft.gui.setScreen(new WhitelistScreen(this)))
             .bounds(left + whitelistIndex % columns * (buttonWidth + 8),
                 36 + whitelistIndex / columns * spacing, buttonWidth, 18)
             .build());

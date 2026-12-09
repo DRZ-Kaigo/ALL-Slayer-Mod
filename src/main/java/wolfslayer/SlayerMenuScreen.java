@@ -25,7 +25,7 @@ final class SlayerMenuScreen extends Screen {
                 .bounds(x, 35 + (i / 2) * 24, buttonWidth, 20).build());
         }
         addRenderableWidget(Button.builder(Component.literal("Liste commune des joueurs"), ignored ->
-            minecraft.gui.setScreen(new WhitelistScreen(this, Slayer.WOLF)))
+            minecraft.gui.setScreen(new WhitelistScreen(this)))
             .bounds((width - 180) / 2, 111, 180, 20).build());
         addRenderableWidget(Button.builder(Component.translatable("gui.done"), ignored -> onClose())
             .bounds((width - 120) / 2, height - 33, 120, 20).build());
