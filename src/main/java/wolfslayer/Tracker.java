@@ -20,7 +20,7 @@ import net.minecraft.world.entity.animal.wolf.Wolf;
 import net.minecraft.world.entity.projectile.arrow.AbstractArrow;
 import net.minecraft.world.phys.Vec3;
 
-final class Tracker {
+public final class Tracker {
     private static final Pattern HP = Pattern.compile("(?i)([0-9]+(?:[.,][0-9]+)?)\\s*M\\s*❤");
     private static final String[] BREEDS = new String[]{"Explosive", "Ranger", "Warrior", "Howling"};
     private static ClientLevel world;
@@ -35,7 +35,7 @@ final class Tracker {
     private Tracker() {
     }
 
-    static void message(String s) {
+    public static void message(String s) {
         Minecraft minecraft = Minecraft.getInstance();
         if (minecraft.isSameThread()) {
             if (world != minecraft.level) {
@@ -66,7 +66,7 @@ final class Tracker {
         reset();
     }
 
-    static void update(Minecraft minecraft) {
+    public static void update(Minecraft minecraft) {
         if (world != minecraft.level) {
             changeWorld(minecraft.level);
         }
@@ -89,7 +89,7 @@ final class Tracker {
                             nearbyArrows.add(abstractarrow);
                         }
 
-                        Component component = entity instanceof TextDisplay ? ((TextAccessor)entity).wolfText() : entity.getCustomName();
+                        Component component = entity instanceof TextDisplay ? ((TextAccessor)entity).wolfSlayerText() : entity.getCustomName();
                         if (component != null) {
                             String s = component.getString();
                             String s1 = breed(s);
