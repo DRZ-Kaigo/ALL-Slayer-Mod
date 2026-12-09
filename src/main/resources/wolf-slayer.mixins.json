@@ -1,0 +1,6 @@
+{
+  "required": true,
+  "package": "wolfslayer",
+  "client": ["MinecraftMixin", "ChatMixin", "TextAccessor"],
+  "injectors": {"defaultRequire": 1}
+}
