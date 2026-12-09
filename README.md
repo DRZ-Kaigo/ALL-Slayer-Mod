@@ -6,7 +6,7 @@ Mod client pour les six familles de Slayer de Hypixel SkyBlock. Il repère les b
 
 - Minecraft 26.2, Fabric Loader 0.20.1 ou ultérieur et Java 25.
 - Place le JAR du mod dans le dossier `mods` de ton instance.
-- En jeu, tape `/asm`, ou ouvre **Mods → All-Slayer-Mod → Configurer**. Choisis une catégorie dans la colonne de gauche, ou dans le menu déroulant sur une petite fenêtre. Recherche un réglage dans la catégorie ou fais défiler sa liste. Chaque catégorie a ses propres options, sa couleur et son épaisseur de trait.
+- En jeu, tape `/asm`, ou ouvre **Mods → All-Slayer-Mod → Configurer**. Déplie **Slayer** dans la colonne de gauche pour choisir une famille, ou ouvre le menu déroulant sur une petite fenêtre. Déplie une section à droite, utilise la recherche ou fais défiler les réglages. Chaque famille a ses propres options, sa couleur et son épaisseur de trait.
 
 ## Liste commune des joueurs
 
@@ -18,13 +18,15 @@ Ton propre boss est prioritaire. Pour suivre le boss d’un autre joueur, sa cas
 
 Dans `/asm`, ouvre **Butin** puis **Choisir les drops**. Choisis le Slayer, puis coche un objet du catalogue ou ajoute son nom tel qu’il apparaît dans le chat. Un drop commun à plusieurs familles partage la même case. Retape le nom d’un ancien drop personnalisé dans une catégorie pour le déplacer depuis **Non classés**. Le message en gras affiche le nom du drop à l’emplacement de `{drop}`. Tu peux choisir sa couleur, sa taille et sa position. L’alerte utilise les messages personnels de drop envoyés par Hypixel. Un objet sans annonce dans le chat ne déclenche pas l’alerte.
 
-Active **Compteur de PV** dans la catégorie du Slayer. Choisis **Couleur des PV** pour régler la couleur de ce compteur indépendamment de la cible. Le bouton **Position des PV** ouvre son aperçu déplaçable. Le compteur se met à jour à partir des PV actuels dans le nom flottant du boss et se masque quand cette valeur est absente.
+Active **Compteur de PV** dans la catégorie du Slayer. Choisis **Couleur des PV** pour régler la couleur de ce compteur indépendamment de la cible. Le compteur se met à jour à partir des PV actuels dans le nom flottant du boss et se masque quand cette valeur est absente.
+
+Le bouton **Éditer le HUD** montre les PV, le texte de suivi et l’alerte de butin ensemble. Sélectionne un élément en haut, puis clique ou fais glisser dans l’aperçu pour le placer. Les flèches du clavier permettent de l’ajuster. Clique sur **Appliquer** pour enregistrer la disposition. Le trait vers la cible prend toujours son départ au réticule.
 
 ## Compiler les sources
 
 Installe un **JDK 25** et **Python 3.9 ou ultérieur**. Place les outils Java dans le `PATH` ou définis `JAVA_HOME` sur le dossier du JDK.
 
-Depuis ce dossier, lance `python build.py` (ou `py -3 build.py` sur Windows). Le premier lancement vérifie et télécharge les dépendances de compilation dans `build/dependencies`. Le résultat se trouve dans `build/all-slayer-mod-0.3.5.jar`.
+Depuis ce dossier, lance `python build.py` (ou `py -3 build.py` sur Windows). Le premier lancement vérifie et télécharge les dépendances de compilation dans `build/dependencies`. Le résultat se trouve dans `build/all-slayer-mod-0.3.6.jar`.
 
 - `src/main/java` contient le code du mod.
 - `src/main/resources` contient les métadonnées Fabric, la configuration des mixins et la texture unie utilisée pour la coloration.

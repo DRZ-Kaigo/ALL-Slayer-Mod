@@ -132,11 +132,7 @@ public final class SlayerTracker {
         if (Settings.enabled(family, Feature.HUD)) {
             String text = active.name();
             if (Settings.enabled(family, Feature.MECHANICS)) text += " · " + mechanics(family, active.name());
-            text = client.font.plainSubstrByWidth(text, Math.max(0, graphics.guiWidth() - 12));
-            int width = client.font.width(text);
-            int x = (graphics.guiWidth() - width) / 2;
-            graphics.fill(x - 4, 25, x + width + 4, 40, 0xC0181820);
-            graphics.text(client.font, text, x, 29, color, true);
+            HealthOverlay.drawStatus(graphics, client, text, color);
         }
         return true;
     }

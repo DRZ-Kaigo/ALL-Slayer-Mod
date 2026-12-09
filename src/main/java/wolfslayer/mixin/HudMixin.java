@@ -41,11 +41,6 @@ abstract class HudMixin {
         }
         String text = Tracker.hudText();
         if (text.isEmpty()) return;
-        var font = client.font;
-        text = font.plainSubstrByWidth(text, Math.max(0, graphics.guiWidth() - 12));
-        int width = font.width(text);
-        int x = (graphics.guiWidth() - width) / 2;
-        graphics.fill(x - 4, 25, x + width + 4, 40, 0xC0181820);
-        graphics.text(font, text, x, 29, 0xFFFFFFFF, true);
+        HealthOverlay.drawStatus(graphics, client, text, 0xFFFFFFFF);
     }
 }

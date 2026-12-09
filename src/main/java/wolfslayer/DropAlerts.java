@@ -70,6 +70,17 @@ public final class DropAlerts {
         return preference;
     }
 
+    static void savePosition(float x, float y) throws IOException {
+        if (preference.x() == x && preference.y() == y) return;
+        save(new Preference(preference.text(), preference.color(), preference.scale(), x, y,
+            preference.drops(), preference.categories()));
+    }
+
+    static void preview(GuiGraphicsExtractor graphics, Minecraft client, float x, float y, int width, int height) {
+        drawMessage(graphics, client, preference.text().replace("{drop}", "Overflux Capacitor"),
+            preference.color(), preference.scale(), x, y, width, height);
+    }
+
     static String itemKey(String item) {
         return item.strip().toLowerCase(Locale.ROOT);
     }
