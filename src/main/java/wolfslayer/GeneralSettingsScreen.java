@@ -10,13 +10,13 @@ import wolfslayer.Settings.Feature;
 import wolfslayer.SharedSlayerSettings.Option;
 
 final class GeneralSettingsScreen extends Screen {
-    private final SettingsScreen parent;
+    private final Screen parent;
     private boolean health = SharedSlayerSettings.enabled(null, Option.HEALTH, Settings.enabled(Slayer.WOLF, Feature.HEALTH));
     private boolean cocoon = SharedSlayerSettings.enabled(null, Option.COCOON, DropAlerts.preference().cocoon());
     private int thickness = SharedSlayerSettings.thickness(null, Settings.lineThickness(Slayer.WOLF));
     private String error = "";
 
-    GeneralSettingsScreen(SettingsScreen parent) {
+    GeneralSettingsScreen(Screen parent) {
         super(Component.literal(I18n.t("general.title")));
         this.parent = parent;
     }
@@ -60,7 +60,7 @@ final class GeneralSettingsScreen extends Screen {
     private void apply() {
         try {
             SharedSlayerSettings.applyToAll(health, cocoon, thickness);
-            parent.reloadSharedSettings();
+            if (parent instanceof SettingsScreen settings) settings.reloadSharedSettings();
             onClose();
         } catch (IOException | SecurityException ex) {
             error = I18n.t("settings.error");

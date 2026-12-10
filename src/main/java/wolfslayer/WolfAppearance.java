@@ -5,7 +5,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 
 public final class WolfAppearance {
-    private static final Identifier SOLID_TEXTURE = Identifier.fromNamespaceAndPath(
+    public static final Identifier SOLID_TEXTURE = Identifier.fromNamespaceAndPath(
         "wolf_slayer_possession", "textures/entity/solid_wolf.png");
 
     private WolfAppearance() {}

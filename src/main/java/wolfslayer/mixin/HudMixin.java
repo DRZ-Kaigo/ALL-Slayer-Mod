@@ -11,6 +11,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import wolfslayer.BossDirection;
+import wolfslayer.CombatMechanics;
 import wolfslayer.DropAlerts;
 import wolfslayer.HealthOverlay;
 import wolfslayer.Tracker;
@@ -29,6 +30,7 @@ abstract class HudMixin {
         if (client.level != null && client.gui.screen() == null) {
             HealthOverlay.draw(graphics, client);
             DropAlerts.draw(graphics, client);
+            CombatMechanics.draw(graphics, client, delta.getGameTimeDeltaPartialTick(false));
         }
     }
 

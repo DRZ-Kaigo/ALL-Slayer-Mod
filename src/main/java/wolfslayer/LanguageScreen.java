@@ -1,6 +1,7 @@
 package wolfslayer;
 
 import java.io.IOException;
+import java.util.function.Supplier;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
@@ -8,11 +9,17 @@ import net.minecraft.network.chat.Component;
 
 final class LanguageScreen extends Screen {
     private final Screen parent;
+    private final Supplier<Screen> rebuild;
     private String error = "";
 
     LanguageScreen(Screen parent) {
+        this(parent, () -> parent);
+    }
+
+    LanguageScreen(Screen parent, Supplier<Screen> rebuild) {
         super(Component.literal(I18n.t("language.title")));
         this.parent = parent;
+        this.rebuild = rebuild;
     }
 
     @Override
@@ -38,7 +45,7 @@ final class LanguageScreen extends Screen {
     private void select(I18n.Mode mode) {
         try {
             I18n.setMode(mode);
-            onClose();
+            minecraft.gui.setScreen(rebuild.get());
         } catch (IOException | SecurityException ex) {
             error = I18n.t("language.error");
         }

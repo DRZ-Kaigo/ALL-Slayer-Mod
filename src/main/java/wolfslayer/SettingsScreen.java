@@ -26,7 +26,7 @@ import wolfslayer.Settings.Feature;
 final class SettingsScreen extends Screen {
     private static final String VERSION = FabricLoader.getInstance().getModContainer("wolf_slayer_possession")
         .map(mod -> "v" + mod.getMetadata().getVersion().getFriendlyString()).orElse("");
-    private static final int HEADER_CONTROLS_WIDTH = 145;
+    private static final int HEADER_CONTROLS_WIDTH = 200;
     private static final int PANEL = 0xF6171D23;
     private static final int NAV = 0xFF202A30;
     private static final int ACCENT = 0xFF83DFCD;
@@ -37,6 +37,7 @@ final class SettingsScreen extends Screen {
     private enum Section {
         TRACKING("section.tracking", Feature.TRACKING, Feature.DIRECTION),
         DISPLAY("section.display", Feature.HUD, Feature.HEALTH, Feature.COCOON, Feature.MECHANICS),
+        COMBAT("section.combat_options"),
         POSSESSION("section.possession", Feature.HIGHLIGHT, Feature.NAME, Feature.GHOST, Feature.TELEPORT, Feature.VOLLEY);
 
         final String title;
@@ -109,11 +110,19 @@ final class SettingsScreen extends Screen {
         top = Math.max(6, (height - 350) / 2);
         bottom = height - top;
         sidebar = panelWidth >= 365 && bottom - top >= 236;
-        addRenderableWidget(Button.builder(Component.literal(I18n.t("language.title")), ignored ->
-            minecraft.gui.setScreen(new LanguageScreen(this))).bounds(right - 75, top + 8, 66, 20).build());
+        var language = Button.builder(Component.literal("⚙"), ignored ->
+            minecraft.gui.setScreen(new LanguageScreen(this))).bounds(right - 31, top + 8, 22, 20).build();
+        language.setTooltip(Tooltip.create(Component.literal(I18n.t("language.title"))));
+        addRenderableWidget(language);
         addRenderableWidget(Button.builder(Component.literal(I18n.t("general.title")), ignored -> {
             if (saveThickness()) minecraft.gui.setScreen(new GeneralSettingsScreen(this));
-        }).bounds(right - HEADER_CONTROLS_WIDTH, top + 8, 64, 20).build());
+        }).bounds(right - 96, top + 8, 61, 20).build());
+        var modern = Button.builder(Component.literal(I18n.t("moul.modern")), ignored -> enableNewInterface())
+            .bounds(right - HEADER_CONTROLS_WIDTH, top + 8, 100, 20).build();
+        boolean kotlin = FabricLoader.getInstance().isModLoaded("fabric-language-kotlin");
+        modern.active = kotlin;
+        modern.setTooltip(Tooltip.create(Component.literal(I18n.t(kotlin ? "moul.modern_help" : "moul.kotlin_required"))));
+        addRenderableWidget(modern);
         if (sidebar) categoriesOpen = false;
         contentLeft = left + (sidebar ? 122 : 9);
         capacity = Math.max(1, (bottom - top - FIRST_ROW - 58) / ROW_HEIGHT);
@@ -216,7 +225,8 @@ final class SettingsScreen extends Screen {
                 rows.add(new Row(section.title(), "", null, null, section));
                 if (collapsed.contains(section)) continue;
             }
-            for (Feature feature : section.features) {
+            var features = section == Section.COMBAT ? Feature.combatFor(family) : List.of(section.features);
+            for (Feature feature : features) {
                 String title = feature == Feature.HIGHLIGHT ? I18n.t("feature.highlight") : feature.title();
                 if (searchKey(title + " " + feature.help()).contains(filter)) {
                     rows.add(new Row(title, feature.help(), feature, null, null));
@@ -349,6 +359,10 @@ final class SettingsScreen extends Screen {
     }
 
     private void editHud() {
+        minecraft.gui.setScreen(hudLayout(this, family));
+    }
+
+    static Screen hudLayout(Screen parent, Slayer family) {
         var drop = DropAlerts.preference();
         var previews = List.of(
             new Overlay(I18n.t("hud.health"), new Point(HealthOverlay.x(), HealthOverlay.y()),
@@ -360,16 +374,18 @@ final class SettingsScreen extends Screen {
                     family == Slayer.WOLF ? 0xFFFFFFFF : Settings.highlightColor(family), x, y, w, h)),
             new Overlay(I18n.t("hud.loot"), new Point(drop.x(), drop.y()), DropAlerts::preview),
             new Overlay(I18n.t("hud.cocoon"), new Point(drop.cocoonPosition().x(), drop.cocoonPosition().y()),
-                DropAlerts::previewCocoon)
+                DropAlerts::previewCocoon),
+            new Overlay(I18n.t("hud.dagger"), DaggerOverlay.placement(), DaggerOverlay::preview)
         );
-        minecraft.gui.setScreen(new OverlayPositionScreen(this, I18n.t("nav.hud"), previews, positions -> {
+        return new OverlayPositionScreen(parent, I18n.t("nav.hud"), previews, positions -> {
             Point health = positions.get(0);
             Point status = positions.get(1);
             Point loot = positions.get(2);
             Point cocoon = positions.get(3);
             HealthOverlay.savePositions(health.x(), health.y(), status.x(), status.y());
             DropAlerts.savePositions(loot.x(), loot.y(), new DropAlerts.Position(cocoon.x(), cocoon.y()));
-        }));
+            DaggerOverlay.save(positions.get(4));
+        });
     }
 
     @Override
@@ -420,8 +436,14 @@ final class SettingsScreen extends Screen {
         int available = Math.max(0, right - HEADER_CONTROLS_WIDTH - 6 - x);
         String version = font.plainSubstrByWidth(VERSION, available);
         int versionWidth = font.width(version);
+        String fullTitle = getTitle().getString();
+        if (!version.isEmpty() && font.width(fullTitle) + 6 + versionWidth > available) {
+            graphics.text(font, font.plainSubstrByWidth(fullTitle, available), x, top + 8, 0xFFFFFFFF, true);
+            graphics.text(font, version, x, top + 19, ACCENT, true);
+            return;
+        }
         int spacing = version.isEmpty() ? 0 : 6;
-        String title = font.plainSubstrByWidth(getTitle().getString(), Math.max(0, available - versionWidth - spacing));
+        String title = font.plainSubstrByWidth(fullTitle, Math.max(0, available - versionWidth - spacing));
         if (!title.isEmpty()) graphics.text(font, title, x, y, 0xFFFFFFFF, true);
         if (!version.isEmpty()) {
             graphics.text(font, version, x + (title.isEmpty() ? 0 : font.width(title) + spacing), y, ACCENT, true);
@@ -447,6 +469,16 @@ final class SettingsScreen extends Screen {
             error = I18n.t("settings.thickness_error");
             LoggerFactory.getLogger("All-Slayer-Mod").warn("Could not save line thickness", ex);
             return false;
+        }
+    }
+
+    private void enableNewInterface() {
+        if (!saveThickness()) return;
+        try {
+            MenuStyle.setClassic(false);
+            minecraft.gui.setScreen(MoulSettings.open(parent));
+        } catch (IOException | SecurityException ex) {
+            error = I18n.t("settings.error");
         }
     }
 }

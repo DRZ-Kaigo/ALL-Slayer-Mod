@@ -132,7 +132,7 @@ public final class Tracker {
                 lastShot = -100;
                 positions.clear();
             }
-            case HUD, HIGHLIGHT, DIRECTION, HEALTH, COCOON, MECHANICS -> { }
+            default -> { }
         }
     }
 

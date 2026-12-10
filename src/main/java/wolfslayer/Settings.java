@@ -29,13 +29,36 @@ final class Settings {
         VOLLEY("volley", "feature.volley", "feature.volley_help"),
         HEALTH("health", "feature.health", "feature.health_help"),
         COCOON("cocoon", "cocoon.toggle", "feature.cocoon_help"),
-        MECHANICS("mechanics", "feature.mechanics", "feature.mechanics_help");
+        MECHANICS("mechanics", "feature.mechanics", "feature.mechanics_help"),
+        COMBAT_TIMERS("combat_timers", "mechanic.timers", "mechanic.toggle_help"),
+        COMBAT_SOUND("combat_sound", "mechanic.sound", "mechanic.toggle_help"),
+        GLYPH_ALERT(Slayer.ENDERMAN, "glyph_alert"), GLYPH_HIGHLIGHT(Slayer.ENDERMAN, "glyph_highlight"),
+        GLYPH_LINE(Slayer.ENDERMAN, "glyph_line"), NUKEKUBI_ALERT(Slayer.ENDERMAN, "nukekubi_alert"),
+        NUKEKUBI_HIGHLIGHT(Slayer.ENDERMAN, "nukekubi_highlight"),
+        EGG_ALERT(Slayer.SPIDER, "egg_alert"), EGG_HIGHLIGHT(Slayer.SPIDER, "egg_highlight"),
+        BLAZE_DAGGER(Slayer.BLAZE, "blaze_dagger"), BLAZE_DEMONS(Slayer.BLAZE, "blaze_demons"),
+        FIRE_PILLAR(Slayer.BLAZE, "fire_pillar"),
+        TNT(Slayer.ZOMBIE, "tnt"), THERMONUCLEAR(Slayer.ZOMBIE, "thermonuclear"),
+        THERMONUCLEAR_ZONE(Slayer.ZOMBIE, "thermonuclear_zone"),
+        PUPS(Slayer.WOLF, "pups"), HOWL(Slayer.WOLF, "howl"), CHARGE(Slayer.WOLF, "charge"),
+        TWINCLAWS(Slayer.VAMPIRE, "twinclaws"), IMPEL(Slayer.VAMPIRE, "impel"), MANIA(Slayer.VAMPIRE, "mania"),
+        KILLER_SPRING(Slayer.VAMPIRE, "killer_spring"), BLOOD_ICHOR(Slayer.VAMPIRE, "blood_ichor");
 
         final String key;
         final String title;
         final String help;
+        final Slayer slayer;
 
         Feature(String key, String title, String help) {
+            this(null, key, title, help);
+        }
+
+        Feature(Slayer slayer, String key) {
+            this(slayer, "combat_" + key, "mechanic." + key, "mechanic.toggle_help");
+        }
+
+        Feature(Slayer slayer, String key, String title, String help) {
+            this.slayer = slayer;
             this.key = key;
             this.title = title;
             this.help = help;
@@ -43,6 +66,17 @@ final class Settings {
 
         String title() { return I18n.t(title); }
         String help() { return I18n.t(help); }
+
+        static java.util.List<Feature> combatFor(Slayer family) {
+            return java.util.Arrays.stream(values()).filter(feature -> feature == COMBAT_TIMERS || feature.slayer == family
+                || (feature == COMBAT_SOUND && (family == Slayer.ENDERMAN || family == Slayer.BLAZE
+                    || family == Slayer.SPIDER || family == Slayer.ZOMBIE)))
+                .toList();
+        }
+
+        boolean mechanicEnabled() {
+            return Settings.enabled(slayer, MECHANICS) && Settings.enabled(slayer, this);
+        }
     }
 
     private record Preferences(Map<Feature, Boolean> features, int color, int lineThickness,

@@ -1,42 +1,60 @@
 # All-Slayer-Mod
 
-Mod client pour les six familles de Slayer de Hypixel SkyBlock. Il repère les boss dont le propriétaire est identifiable à l’écran et donne des repères par famille. Pour le Packmaster Soul, il conserve la détection du loup possédé.
+A client-side Fabric mod for the six Hypixel SkyBlock Slayer families. It tracks Slayer bosses, displays combat alerts, and lets you customize the HUD and the mechanics you want to see.
 
 ## Installation
 
-- Minecraft 26.2, Fabric Loader 0.20.1 ou ultérieur et Java 25.
-- Place le JAR du mod dans le dossier `mods` de ton instance.
-- En jeu, tape `/asm`, ou ouvre **Mods → All-Slayer-Mod → Configurer**. Déplie **Slayer** dans la colonne de gauche pour choisir une famille, ou ouvre le menu déroulant sur une petite fenêtre. Déplie une section à droite, utilise la recherche ou fais défiler les réglages. Chaque famille a ses propres options, sa couleur et son épaisseur de trait.
+1. Use Minecraft 26.2 with Fabric Loader 0.20.1 or later and Java 25.
+2. Download the mod JAR from [GitHub Releases](https://github.com/DRZ-Kaigo/ALL-Slayer-Mod/releases) and put it in your instance's `mods` folder.
+3. In game, run `/asm` or open **All-Slayer-Mod → Configure** in Mod Menu.
 
-## Liste commune des joueurs
+Install Fabric Language Kotlin to use the MoulConfig interface. To switch interfaces, use **Old interface** in **General** or **New interface** in the classic menu. The mod remembers your choice. Run `/asm classic` to open the classic menu once.
 
-Ajoute chaque pseudo une seule fois dans **Liste commune des joueurs**. Chaque colonne du tableau correspond à un Slayer. Coche les cases du joueur pour les familles que tu veux suivre. La croix rouge retire le pseudo pour tous les Slayer. Clique sur **Enregistrer** pour appliquer les changements. Les joueurs déjà configurés dans une version précédente gardent leur réglage pour le Loup.
+## Combat mechanics
 
-Ton propre boss est prioritaire. Pour suivre le boss d’un autre joueur, sa case doit être cochée pour la famille concernée et tu dois frapper son boss. Le HUD peut afficher les PV lus dans le nom flottant ainsi qu’un rappel de mécanique. Les rappels généraux ne sont pas des alertes de phase en temps réel.
+Open a Slayer category and enable **Combat mechanic alerts**. Use **Combat options** to choose individual alerts, highlights, countdowns, and sounds where available.
 
-## Alertes de butin et compteur de PV
+| Slayer | Supported mechanics |
+| --- | --- |
+| Zombie | TNT markers and nearby projectiles. The Atoned Horror's Thermonuclear attack has an alert, an estimated countdown, and a red danger ring with a radius of seven blocks. |
+| Spider | Web of Lies and egg sac warnings. Each detected sac has one outline, leaving Hypixel's hit counter visible. |
+| Wolf | Sven's Alpha pups, Howl, and Ferocious Charge. The Packmaster Soul tracker can highlight the possessed wolf. |
+| Enderman | Yang Glyph warnings, a direction line, and an estimated countdown after landing. Nukekubi models use your Enderman highlight color. The mod skips signals it cannot confidently attribute to your Voidgloom. |
+| Blaze | Quazii and Typhoeus during Demonsplit, Hellion Shield attunement, dagger-switch reminders, and Fire Pillar alerts. The reminder can also use Hypixel's wrong-attunement message. |
+| Vampire | Twinclaws, Mania, Impel prompts, Killer Spring, and Blood Ichor. Countdown availability depends on the combat signal. |
 
-Dans `/asm`, ouvre **Loot** (ou **Butin** en français), puis choisis les drops à signaler. Sélectionne le Slayer, coche un objet du catalogue ou ajoute son nom tel qu’il apparaît dans le chat. Un drop commun à plusieurs familles partage la même case. Le message en gras insère le nom du drop à la place de `{drop}`. Tu peux choisir sa couleur, sa taille et sa position. L’alerte utilise les annonces personnelles d’Hypixel.
+Combat alerts rely on signals visible to the client. Countdowns use a server-displayed duration or an estimate from the observed start of the mechanic. Dagger changes and Impel actions are manual.
 
-L’option **Cocoon alert** se règle dans la catégorie de chaque Slayer. Elle utilise la couleur, la taille et la position des alertes de butin. Quand la famille du boss ne peut pas être identifiée, le mod utilise le réglage général.
+## Boss tracking and friends
 
-Dans `/asm`, ouvre **General** pour régler le compteur de PV, l’alerte cocon et l’épaisseur du trait pour les six familles en une fois. **Apply to all Slayers** remplace les valeurs de ces trois options dans chaque famille. Tu peux ensuite les personnaliser dans une catégorie.
+Your own boss takes priority. In **Friend**, add a username once and check the Slayer columns you want to follow. A friend's boss becomes eligible for tracking after you hit it. Use the red cross to remove a player from the list and **Save** to apply your changes.
 
-Active **Compteur de PV** dans la catégorie du Slayer. Choisis **Couleur des PV** pour régler la couleur de ce compteur indépendamment de la cible. Le compteur se met à jour à partir des PV actuels dans le nom flottant du boss et se masque quand cette valeur est absente.
+## HUD, loot, and settings
 
-Les couleurs de la cible, des PV et des alertes se règlent avec une palette de douze couleurs ou un code hexadécimal.
+- **Edit HUD** previews boss HP, boss tracking, loot alerts, cocoon alerts, and the dagger reminder together. Select an element, drag it or use the arrow keys to position it, then select **Apply**. The **Dagger** tab includes a text size slider.
+- **Boss HP** reads the current health from the boss's floating name. Its color is configurable separately from the highlight.
+- **Loot** lets you select drops by Slayer or add item names as they appear in chat. Use `{drop}` in the alert message to insert the item name. The text, color, size, and position are configurable.
+- **Cocoon alert** reports personal captures announced by Hypixel. The separate Spider combat settings control warnings for the boss's egg sacs.
+- **General → Apply to all Slayers** applies the shared HP, cocoon alert, and line thickness settings to every Slayer. Each category can then be customized individually.
 
-Le bouton **Edit HUD** montre les PV, le texte de suivi et les alertes de butin et de cocon ensemble. Sélectionne un élément en haut, puis clique ou fais glisser dans l’aperçu pour le placer. Les flèches du clavier permettent de l’ajuster. Clique sur **Apply** pour enregistrer la disposition. Les deux alertes ont chacune leur position. Le trait vers la cible prend toujours son départ au réticule.
+English is the default language. Use the gear in the menu to switch to French or follow your Minecraft language. Boss and item names follow Hypixel's naming.
 
-## Langue
+## Build from source
 
-L’anglais est la langue initiale. **Language** dans `/asm` permet de choisir **English**, **Français** ou **Minecraft language**. Ce dernier choix utilise le français pour les variantes françaises de Minecraft et l’anglais pour les autres langues. Les noms d’objets et les noms de boss restent ceux d’Hypixel.
+Install JDK 25 and Python 3.9 or later. Put Java on your `PATH` or point `JAVA_HOME` at your JDK. Run the following command from the project directory.
 
-## Compiler les sources
+~~~sh
+python build.py
+~~~
 
-Installe un **JDK 25** et **Python 3.9 ou ultérieur**. Place les outils Java dans le `PATH` ou définis `JAVA_HOME` sur le dossier du JDK.
+On Windows, `py -3 build.py` also works. The build downloads and verifies its dependencies and writes the JAR to `build/all-slayer-mod-0.3.10.jar`.
 
-Depuis ce dossier, lance `python build.py` (ou `py -3 build.py` sur Windows). Le premier lancement vérifie et télécharge les dépendances de compilation dans `build/dependencies`. Le résultat se trouve dans `build/all-slayer-mod-0.3.9.jar`.
+## Third-party licenses
 
-- `src/main/java` contient le code du mod.
-- `src/main/resources` contient les métadonnées Fabric, la configuration des mixins et la texture unie utilisée pour la coloration.
+The mod bundles MoulConfig 4.7.2. The [third-party notices](src/main/resources/META-INF/THIRD-PARTY-NOTICES.md) include license details, source links, and instructions for building against a compatible replacement library. The source archive attached to the GitHub release includes the relevant dependency sources in `third-party/`.
+
+Before distributing a build, run the release check with PowerShell 7 and the original upstream MoulConfig JAR.
+
+~~~powershell
+pwsh -File tools/Verify-ReleaseLicenses.ps1 -ModJar path/to/mod.jar -SourcesZip path/to/sources.zip -UpstreamMoulConfig build/dependencies/modern-26.2-4.7.2.jar
+~~~

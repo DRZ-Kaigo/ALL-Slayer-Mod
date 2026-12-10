@@ -1,5 +1,6 @@
 """Build the client mod with Python's standard library and JDK 25."""
 
+import argparse
 import concurrent.futures
 import hashlib
 import json
@@ -9,6 +10,7 @@ import shutil
 import subprocess
 import tempfile
 from urllib.request import urlopen
+from zipfile import ZipFile
 
 ROOT = Path(__file__).resolve().parent
 RESOURCES = ROOT / "src" / "main" / "resources"
@@ -19,6 +21,11 @@ GAME_METADATA = (
     "https://piston-meta.mojang.com/v1/packages/"
     "5d60a1dceaec1b87c0e0482536ed93cc38aed256/26.2.json"
 )
+MOULCONFIG_URL = (
+    "https://maven.notenoughupdates.org/releases/org/notenoughupdates/moulconfig/"
+    "modern-26.2/4.7.2/modern-26.2-4.7.2.jar"
+)
+MOULCONFIG_SHA256 = "b0411df615117a0baa5986c595ab307da23d5424ffa9780f89445812139e9dad"
 EXTRA_LIBRARIES = (
     (
         "https://maven.fabricmc.net/net/fabricmc/fabric-loader/0.20.1/fabric-loader-0.20.1.jar",
@@ -63,7 +70,19 @@ def java_tool(name):
     return result
 
 
-def build():
+def package_moulconfig(source, classes):
+    destination = classes / "META-INF/jars/moulconfig-26.2-4.7.2.jar"
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    with ZipFile(source) as upstream, ZipFile(destination, "w") as nested:
+        metadata = json.loads(upstream.read("fabric.mod.json"))
+        metadata.update(id="all_slayer_moulconfig", name="MoulConfig for All-Slayer-Mod",
+                        version="4.7.2", license=["LGPL-3.0-or-later", "MPL-2.0"], environment="client")
+        for entry in upstream.infolist():
+            contents = json.dumps(metadata).encode("utf-8") if entry.filename == "fabric.mod.json" else upstream.read(entry)
+            nested.writestr(entry, contents)
+
+
+def build(moulconfig_override=None):
     javac, jar = java_tool("javac"), java_tool("jar")
     version = subprocess.check_output([javac, "-version"], text=True).split()[-1]
     if version.split(".", 1)[0] != "25":
@@ -80,13 +99,16 @@ def build():
             dependencies.append((artifact["url"], "sha1", artifact["sha1"]))
     dependencies.extend((url, "sha256", checksum) for url, checksum in EXTRA_LIBRARIES)
     with concurrent.futures.ThreadPoolExecutor(max_workers=8) as pool:
-        classpath = os.pathsep.join(str(path) for path in pool.map(lambda args: download(*args), dependencies))
+        libraries = list(pool.map(lambda args: download(*args), dependencies))
+    moulconfig = moulconfig_override or download(MOULCONFIG_URL, "sha256", MOULCONFIG_SHA256)
+    classpath = os.pathsep.join(str(path) for path in [*libraries, moulconfig])
 
     mod = json.loads((RESOURCES / "fabric.mod.json").read_text(encoding="utf-8"))
     output = BUILD / f"all-slayer-mod-{mod['version']}.jar"
     with tempfile.TemporaryDirectory(prefix="classes-", dir=BUILD) as directory:
         classes = Path(directory)
         shutil.copytree(RESOURCES, classes, dirs_exist_ok=True)
+        package_moulconfig(moulconfig, classes)
         sources = sorted(str(path) for path in JAVA_SOURCES.rglob("*.java"))
         subprocess.run(
             [javac, "-encoding", "UTF-8", "-proc:none", "--release", "25", "-cp", classpath,
@@ -99,4 +121,6 @@ def build():
 
 
 if __name__ == "__main__":
-    build()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--moulconfig-jar", type=Path, help="Build with a compatible replacement MoulConfig JAR")
+    build(parser.parse_args().moulconfig_jar)

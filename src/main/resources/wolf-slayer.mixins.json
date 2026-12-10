@@ -6,6 +6,10 @@
     "MinecraftMixin",
     "HudMixin",
     "ChatMixin",
+    "CombatBlockMixin",
+    "ArmorStandRendererMixin",
+    "ArmorStandRenderStateMixin",
+    "CustomHeadLayerMixin",
     "TextDisplayMixin",
     "WolfRendererMixin",
     "WolfRenderStateMixin"
